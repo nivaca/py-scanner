@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,11 +54,14 @@ import io.github.nivaca.pyscanner.imageprocessing.Quad
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private val Amber = Color(0xFFFFCA28)
-
 @Composable
 fun CornerEditor(vm: ScannerViewModel, id: String) {
-    val page = vm.page(id) ?: run { vm.screen = Screen.Pages; return }
+    val page = vm.page(id)
+    if (page == null) {
+        // La página ya no está: a las demás
+        LaunchedEffect(Unit) { vm.screen = Screen.Pages }
+        return
+    }
     // La foto a unos 2000 píxeles: nítida para la lupa, ligera en memoria
     val image = loadImage(vm.photoFile(page), 2000, page.turn)
     var corners by remember(id) { mutableStateOf(page.quad.corners) }
@@ -147,7 +151,7 @@ fun CornerEditor(vm: ScannerViewModel, id: String) {
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = done) { IconLabel(Icons.Filled.Close, stringResource(R.string.cancel), Color.White) }
-            TextButton(onClick = { corners = ScannerViewModel.whole(page.photoWidth, page.photoHeight).corners }) {
+            TextButton(onClick = { corners = whole(page.photoWidth, page.photoHeight).corners }) {
                 IconLabel(Icons.Filled.CropFree, stringResource(R.string.whole_photo), Color.White)
             }
             val quad = Quad.of(corners)

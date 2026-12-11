@@ -37,15 +37,12 @@ import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.outlined.AddAPhoto
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.AlertDialog
@@ -79,7 +76,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
@@ -197,15 +193,7 @@ fun ReviewScreen(vm: ScannerViewModel, id: String) {
                         contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.more), tint = on)
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            MenuItem(Icons.Filled.Share, stringResource(R.string.share_pdf)) {
-                                menu = false; vm.export { sharePdf(context, vm) }
-                            }
-                            MenuItem(Icons.Outlined.Image, stringResource(R.string.share_images)) {
-                                menu = false; vm.export { shareImages(context, vm) }
-                            }
-                            MenuItem(Icons.AutoMirrored.Outlined.NoteAdd, stringResource(R.string.new_document)) {
-                                menu = false; confirmClear = true
-                            }
+                            ShareMenuItems(vm, close = { menu = false }, onNew = { confirmClear = true })
                         }
                     }
                 }
@@ -215,19 +203,8 @@ fun ReviewScreen(vm: ScannerViewModel, id: String) {
     }
 
     if (renaming) RenameDialog(vm.title, onDismiss = { renaming = false }) { vm.rename(it); renaming = false }
-    if (lastPage) AlertDialog(
-        onDismissRequest = { lastPage = false },
-        title = { Text(stringResource(R.string.cancel_scan_title)) },
-        text = { Text(pluralStringResource(R.plurals.cancel_scan_pages, 1, 1)) },
-        confirmButton = { TextButton(onClick = { lastPage = false; vm.clear() }) { Text(stringResource(R.string.cancel_scan)) } },
-        dismissButton = { TextButton(onClick = { lastPage = false }) { Text(stringResource(R.string.keep_scanning)) } },
-    )
-    if (confirmClear) AlertDialog(
-        onDismissRequest = { confirmClear = false },
-        text = { Text(stringResource(R.string.new_document_confirm)) },
-        confirmButton = { TextButton(onClick = { confirmClear = false; vm.clear() }) { Text(stringResource(R.string.delete_all)) } },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
-    )
+    if (lastPage) CancelScanDialog(1, onDismiss = { lastPage = false }) { lastPage = false; vm.clear() }
+    if (confirmClear) NewDocumentDialog(onDismiss = { confirmClear = false }) { confirmClear = false; vm.clear() }
 }
 
 // El nombre, subrayado de puntos: se toca para cambiarlo

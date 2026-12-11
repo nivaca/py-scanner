@@ -34,6 +34,8 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
   tools to retake, crop, rotate, filter, reorder and delete, the name of
   the document (which the PDF takes), "Keep scanning" and "Save PDF".
 - Icons on the buttons and in the menus of every screen.
+- A page changed several times in a row (turned, its filter changed) is
+  no longer made, nor its text read, again for each change.
 - Faster photos: the shutter is free again as soon as the camera hands
   over the JPEG, which is kept as it came; the page is looked for in a
   reduced copy; photos of about 12 megapixels. Leaving the camera while a

@@ -9,6 +9,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import io.github.nivaca.pyscanner.imageprocessing.Filter
 
 /** The size of paper the PDF's pages take. */
@@ -33,12 +34,12 @@ class Settings(context: Context) {
     var title by mutableStateOf(prefs.getString("title", "") ?: "")
         private set
 
-    fun autoCapture(on: Boolean) { autoCapture = on; prefs.edit().putBoolean("auto", on).apply() }
-    fun filter(f: Filter) { filter = f; prefs.edit().putString("filter", f.name).apply() }
-    fun paper(p: Paper) { paper = p; prefs.edit().putString("paper", p.name).apply() }
-    fun recognise(on: Boolean) { recognise = on; prefs.edit().putBoolean("ocr", on).apply() }
-    fun languages(codes: Set<String>) { languages = codes; prefs.edit().putStringSet("languages", codes).apply() }
-    fun title(name: String) { title = name; prefs.edit().putString("title", name).apply() }
+    fun autoCapture(on: Boolean) { autoCapture = on; prefs.edit { putBoolean("auto", on) } }
+    fun filter(f: Filter) { filter = f; prefs.edit { putString("filter", f.name) } }
+    fun paper(p: Paper) { paper = p; prefs.edit { putString("paper", p.name) } }
+    fun recognise(on: Boolean) { recognise = on; prefs.edit { putBoolean("ocr", on) } }
+    fun languages(codes: Set<String>) { languages = codes; prefs.edit { putStringSet("languages", codes) } }
+    fun title(name: String) { title = name; prefs.edit { putString("title", name) } }
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
         runCatching { enumValueOf<E>(name!!) }.getOrDefault(default)

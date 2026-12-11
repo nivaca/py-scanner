@@ -11,6 +11,7 @@ activityCompose = "1.13.0"
 lifecycle = "2.11.0"
 camerax = "1.6.2"
 exifinterface = "1.4.2"
+coreKtx = "1.19.0"
 # La que F-Droid ya compila en otros escáneres: su receta de FairScan 2.5
 # (fdroiddata, metadata/org.fairscan.app.yml) la toma tal cual de Maven Central
 opencv = "4.12.0"
@@ -35,6 +36,7 @@ androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = 
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-compose-material-icons = { module = "androidx.compose.material:material-icons-extended" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }

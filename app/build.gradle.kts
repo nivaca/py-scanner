@@ -178,6 +178,8 @@ dependencies {
     implementation(libs.androidx.camera.view)
     // La fecha y la focal de las fotos importadas (ya venía con CameraX)
     implementation(libs.androidx.exifinterface)
+    // Ya venía con AndroidX; se declara porque la app lo usa (SharedPreferences.edit, createBitmap)
+    implementation(libs.androidx.core.ktx)
 
     // OpenCV for Android (Java API and native library), the one that
     // :imageprocessing is compiled against

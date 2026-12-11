@@ -16,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
+/** The amber of the icon's corners: outlines and corners over a photo. */
+val Amber = Color(0xFFFFCA28)
+
 // The fixed colours: the icon's teal, on light or dark grounds
 private val Teal = Color(0xFF00897B)
 private val TealLight = Color(0xFF4DB6AC)

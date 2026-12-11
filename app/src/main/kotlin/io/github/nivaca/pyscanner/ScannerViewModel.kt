@@ -24,7 +24,6 @@ import io.github.nivaca.pyscanner.imageprocessing.Filter
 import io.github.nivaca.pyscanner.imageprocessing.PageProcessor
 import io.github.nivaca.pyscanner.imageprocessing.PdfImages
 import io.github.nivaca.pyscanner.imageprocessing.PdfWriter
-import io.github.nivaca.pyscanner.imageprocessing.Point
 import io.github.nivaca.pyscanner.imageprocessing.Quad
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -100,12 +99,12 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     // Las fotos, de una en una y en orden: las páginas quedan como se tomaron
     private val photos = Dispatchers.Default.limitedParallelism(1)
 
-    @Volatile private var finderOrNull: PageFinder? = null
+    private val finderOnce = lazy { PageFinder(PageModel.load(getApplication())) }
     /** Loaded once, on first use (the model takes a moment). */
-    val finder: PageFinder
-        get() = finderOrNull ?: synchronized(this) {
-            finderOrNull ?: PageFinder(PageModel.load(getApplication())).also { finderOrNull = it }
-        }
+    val finder by finderOnce
+
+    // Cuántos trabajos hay en marcha para cada página (solo en el hilo principal)
+    private val rendering = mutableMapOf<String, Int>()
 
     init {
         store.sweep(pages)
@@ -152,10 +151,8 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val sideways = rotation % 180 != 0
         val width = if (sideways) bounds.outHeight else bounds.outWidth
         val height = if (sideways) bounds.outWidth else bounds.outHeight
-        val id = UUID.randomUUID().toString()
-        val name = "$id.jpg"
-        store.dir.mkdirs()
-        store.file(name).writeBytes(jpeg)
+        val id = newId()
+        store.file("$id.jpg").writeBytes(jpeg)
         val flag = when (PageProcessor.reduction(maxOf(width, height))) {
             8 -> Imgcodecs.IMREAD_REDUCED_COLOR_8
             4 -> Imgcodecs.IMREAD_REDUCED_COLOR_4
@@ -172,8 +169,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         small.release()
         val focal = if (focalMm != null && sensorMm != null && sensorMm > 0)
             focalMm.toDouble() / sensorMm * maxOf(width, height) else null
-        return Page(id, name, width, height, found ?: whole(width, height), found != null, focal, settings.filter, 0,
-            taken = System.currentTimeMillis(), turn = rotation)
+        return newPage(id, width, height, found, focal, System.currentTimeMillis(), rotation)
     }
 
     // La página en una foto BGR, en sus píxeles; o null
@@ -229,19 +225,25 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
             exifTime(it.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL), it.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL))
                 ?: exifTime(it.getAttribute(ExifInterface.TAG_DATETIME), it.getAttribute(ExifInterface.TAG_OFFSET_TIME))
         } ?: System.currentTimeMillis()
-        return newPage(photo, focal, taken).also { photo.release() }
+        // Ya derecha: se guarda así, y en ella se busca la página
+        val id = newId()
+        Imgcodecs.imwrite(store.file("$id.jpg").path, photo, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 95))
+        val found = find(photo)
+        val (width, height) = photo.width() to photo.height()
+        photo.release()
+        return newPage(id, width, height, found, focal, taken)
     }
 
-    // Guarda la foto derecha y busca la página en ella
-    private fun newPage(photo: Mat, focal: Double?, taken: Long): Page {
-        val id = UUID.randomUUID().toString()
-        val name = "$id.jpg"
-        store.dir.mkdirs()
-        Imgcodecs.imwrite(store.file(name).path, photo, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 95))
-        val found = find(photo)
-        return Page(id, name, photo.width(), photo.height(), found ?: whole(photo.width(), photo.height()),
-            found != null, focal, settings.filter, 0, taken = taken)
-    }
+    // Un nombre nuevo para una página; su foto será «id.jpg» en la carpeta
+    private fun newId() = UUID.randomUUID().toString().also { store.dir.mkdirs() }
+
+    /**
+     * A new page for the photo «[id].jpg», [width] × [height] once upright:
+     * the outline [found] (or the whole photo), the default filter.
+     */
+    private fun newPage(id: String, width: Int, height: Int, found: Quad?, focal: Double?, taken: Long, turn: Int = 0) =
+        Page(id, "$id.jpg", width, height, found ?: whole(width, height), found != null, focal, settings.filter, 0,
+            taken = taken, turn = turn)
 
     private fun add(new: Page) {
         // Una foto repetida ocupa el sitio de la anterior, con su filtro
@@ -373,7 +375,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     // Cambia una página y la vuelve a procesar
     private fun change(id: String, how: (Page) -> Page) {
         val old = page(id) ?: return
-        val new = how(old).copy(result = null, words = null)
+        val new = how(old).unmade()
         pages = pages.map { if (it.id == id) new else it }
         store.save(pages)
         // El resultado anterior ya no sirve
@@ -381,33 +383,24 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         render(new)
     }
 
-    /** Makes the finished page (and its words, if text is recognised) in the background. */
+    /**
+     * Makes the finished page (and its words, if text is recognised) in the
+     * background. Work for a page that has changed since is left undone:
+     * a page turned three times quickly is made once or twice, not three
+     * times, and its text is read only for the last.
+     */
     fun render(page: Page) = viewModelScope.launch {
+        rendering[page.id] = (rendering[page.id] ?: 0) + 1
         busy = busy + page.id
         val made = withContext(work) {
-            // Borrada (o cancelado el escaneo) mientras esperaba su turno
-            if (page(page.id) == null) return@withContext null
-            runCatching {
-                // The photo as it was kept, made upright here
-                val photo = Imgcodecs.imread(store.file(page.photo).path, Imgcodecs.IMREAD_COLOR or Imgcodecs.IMREAD_IGNORE_ORIENTATION)
-                PageProcessor.rotate(photo, page.turn)
-                val out = PageProcessor.process(photo, page.quad, page.focal, page.filter, page.rotation)
-                photo.release()
-                val stamp = System.nanoTime()
-                // El blanco y negro sin pérdidas, en PNG; lo demás en JPEG
-                val name = if (page.filter == Filter.BLACK_WHITE) "${page.id}-$stamp.png" else "${page.id}-$stamp.jpg"
-                Imgcodecs.imwrite(store.file(name).path, out, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 90))
-                val words = if (settings.recognise) ocr.recognise(out, settings.languages)?.let { text ->
-                    "${page.id}-$stamp.words".also { store.file(it).writeText(text) }
-                } else null
-                out.release()
-                name to words
-            }.getOrNull()
+            // Borrada, cambiada otra vez o cancelado el escaneo mientras esperaba su turno
+            if (!stillAs(page)) return@withContext null
+            runCatching { make(page) }.getOrNull()
         }
-        busy = busy - page.id
-        val now = page(page.id)
-        // Si la página cambió mientras tanto, este resultado ya no vale
-        if (made != null && now != null && now.copy(result = null, words = null) == page.copy(result = null, words = null)) {
+        // The page is busy while any of its work goes on
+        val left = rendering.getValue(page.id) - 1
+        if (left > 0) rendering[page.id] = left else { rendering.remove(page.id); busy = busy - page.id }
+        if (made != null && stillAs(page)) {
             pages = pages.map { if (it.id == page.id) it.copy(result = made.first, words = made.second) else it }
             store.save(pages)
         } else if (made != null) {
@@ -415,6 +408,31 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
             store.delete(made.first, made.second)
         }
     }
+
+    // La página terminada y sus palabras, como archivos de la carpeta
+    private fun make(page: Page): Pair<String, String?> {
+        // The photo as it was kept, made upright here
+        val photo = Imgcodecs.imread(store.file(page.photo).path, Imgcodecs.IMREAD_COLOR or Imgcodecs.IMREAD_IGNORE_ORIENTATION)
+        PageProcessor.rotate(photo, page.turn)
+        val out = PageProcessor.process(photo, page.quad, page.focal, page.filter, page.rotation)
+        photo.release()
+        try {
+            val stamp = System.nanoTime()
+            // El blanco y negro sin pérdidas, en PNG; lo demás en JPEG
+            val name = if (page.filter == Filter.BLACK_WHITE) "${page.id}-$stamp.png" else "${page.id}-$stamp.jpg"
+            Imgcodecs.imwrite(store.file(name).path, out, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 90))
+            // Reading the text is the slowest part: not for a page already changed
+            val words = if (settings.recognise && stillAs(page)) ocr.recognise(out, settings.languages)?.let { text ->
+                "${page.id}-$stamp.words".also { store.file(it).writeText(text) }
+            } else null
+            return name to words
+        } finally {
+            out.release()
+        }
+    }
+
+    // Whether the page is still there and as it was when its work began
+    private fun stillAs(page: Page) = page(page.id)?.unmade() == page.unmade()
 
     /** Recognises the text again on every page (after the languages change). */
     fun recogniseAll() = pages.forEach { change(it.id) { p -> p } }
@@ -461,7 +479,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        finderOrNull?.close()
+        if (finderOnce.isInitialized()) finder.close()
         ocr.close()
     }
 
@@ -472,8 +490,4 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
      */
     class Undo(val message: Int, val count: Int, val before: List<String>, val removed: List<Page>)
 
-    companion object {
-        /** The whole photo, as an outline. */
-        fun whole(w: Int, h: Int) = Quad(Point(0.0, 0.0), Point(w - 1.0, 0.0), Point(w - 1.0, h - 1.0), Point(0.0, h - 1.0))
-    }
 }

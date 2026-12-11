@@ -56,10 +56,11 @@ de cada cuadro de la cámara (`PageAnalyzer`).
 La app tiene seis pantallas: la cámara, la revisión, las páginas, el
 editor de esquinas y los ajustes. La revisión muestra las páginas una a
 una, con el nombre del documento (que da nombre al PDF), las herramientas
-de la página, «Seguir escaneando» y «Guardar PDF». Los botones y los menús de toda la app llevan un icono
-delante del texto. `ScannerViewModel` guarda el documento en
-curso y hace el trabajo pesado fuera del hilo principal, dos tareas a la
-vez como mucho. Un documento es una lista de páginas (`Page`): la foto, su
+de la página, «Seguir escaneando» y «Guardar PDF». Los botones y los menús
+llevan iconos. `ScannerViewModel` guarda el documento en curso y hace el
+trabajo pesado fuera del hilo principal, dos tareas a la vez como mucho, y
+deja sin hacer el de una página que cambió después.
+Un documento es una lista de páginas (`Page`): la foto, su
 contorno, si se encontró o se puso a mano, la distancia focal, el filtro,
 el giro, la fecha de la foto, y la página ya hecha con sus palabras;
 `DocumentStore` lo guarda en disco. El orden se cambia en la cuadrícula de
@@ -102,9 +103,9 @@ Está escrita en Kotlin 2.4, con el Android Gradle Plugin 9.5 y Gradle 9.9.
 Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
-documentación y el envoltorio de Gradle, son 80 archivos propios y unas
-8100 líneas: 2270 de Kotlin en la app, 1580 en el tratamiento de imágenes
-(320 de FairScan), 1050 en sus pruebas y 2220 en las herramientas de
+documentación y el envoltorio de Gradle, son 84 archivos propios y unas
+8850 líneas: 2940 de Kotlin en la app, 1590 en el tratamiento de imágenes
+(320 de FairScan), 1080 en sus pruebas y 2220 en las herramientas de
 publicación.
 
 ### Encontrar la página

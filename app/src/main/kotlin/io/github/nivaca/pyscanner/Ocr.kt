@@ -9,10 +9,10 @@
 package io.github.nivaca.pyscanner
 
 import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.graphics.createBitmap
 import com.googlecode.tesseract.android.TessBaseAPI
 import io.github.nivaca.pyscanner.imageprocessing.Word
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +63,7 @@ class Ocr(private val context: Context) : AutoCloseable {
         val tess = engine(codes.joinToString("+")) ?: return null
         val rgba = Mat()
         Imgproc.cvtColor(page, rgba, if (page.channels() == 1) Imgproc.COLOR_GRAY2RGBA else Imgproc.COLOR_BGR2RGBA)
-        val bitmap = Bitmap.createBitmap(rgba.width(), rgba.height(), Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(rgba.width(), rgba.height())
         Utils.matToBitmap(rgba, bitmap)
         rgba.release()
         tess.setImage(bitmap)

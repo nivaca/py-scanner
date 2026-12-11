@@ -540,6 +540,18 @@ such a photo as failed, on the thread of the camera, and the screen had
 already shut that thread before letting the camera go. Now it lets the
 camera go first.
 
+Then I read the whole of the app's code again, to put it in order. The
+export, which the grid and the review share, went to a file of its own,
+with the menu entries that both repeated; the dialogs to cancel the scan
+and to start a new document, written two and three times, are now written
+once. There was also work done for nothing: a page turned three times in
+a row was made three times, and its text read three times, which on a
+phone takes seconds each. Now work for a page that has changed since it
+was asked is left undone before it starts, and its text is not read if
+the page changed while it was being made. The line that shows the work
+could also go away too soon, when one of two jobs of the same page
+ended; it now stays while any of them goes on.
+
 
 Testing
 -------
@@ -620,11 +632,13 @@ and the PDF saved under it ("Kant Genius and Artist.pdf", with that
 title inside, for `pdfinfo`), a page taken again with the shutter, which
 kept its place, and a deletion undone. The faster photos were tried with
 series of three presses of the volume key, leaving the camera in the
-middle of a photo, three times: no fault, and every page upright.
+middle of a photo, three times: no fault, and every page upright. A page
+turned three times in a row ended at 270 degrees with one finished image
+and one file of words, and nothing left of the work for the first turns.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 81 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 8,200
-lines: 2,270 of Kotlin in the app, 1,580 in the treatment of images (320
-of them FairScan's `ContourOrientation.kt`), 1,050 in their tests, and
+py-scanner has 84 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 8,850
+lines: 2,940 of Kotlin in the app, 1,590 in the treatment of images (320
+of them FairScan's `ContourOrientation.kt`), 1,080 in their tests, and
 2,220 in the tools and their tests.

@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
  * Las páginas del documento: la cuadrícula de todas, donde se arrastran,
- * se eligen, se borran y se ordenan, con la exportación (PDF o imágenes,
- * guardados en una carpeta o compartidos), que también usa la revisión.
+ * se eligen, se borran y se ordenan, con el menú de la exportación. La
+ * barra de deshacer también la usa la revisión.
  */
 package io.github.nivaca.pyscanner
 
-import android.content.ClipData
-import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.BasicText
@@ -19,7 +14,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,19 +30,16 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
@@ -56,19 +47,16 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Flip
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -93,7 +81,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -111,16 +98,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.zIndex
-import androidx.core.content.FileProvider
-import io.github.nivaca.pyscanner.imageprocessing.Filter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PagesScreen(vm: ScannerViewModel) {
-    val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var orderMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
@@ -205,15 +186,7 @@ fun PagesScreen(vm: ScannerViewModel) {
                         MenuItem(Icons.Outlined.PictureAsPdf, stringResource(R.string.save_pdf)) {
                             menu = false; savePdf()
                         }
-                        MenuItem(Icons.Filled.Share, stringResource(R.string.share_pdf)) {
-                            menu = false; vm.export { sharePdf(context, vm) }
-                        }
-                        MenuItem(Icons.Outlined.Image, stringResource(R.string.share_images)) {
-                            menu = false; vm.export { shareImages(context, vm) }
-                        }
-                        MenuItem(Icons.AutoMirrored.Outlined.NoteAdd, stringResource(R.string.new_document)) {
-                            menu = false; confirmClear = true
-                        }
+                        ShareMenuItems(vm, close = { menu = false }, onNew = { confirmClear = true })
                     }
                 }
             },
@@ -225,12 +198,7 @@ fun PagesScreen(vm: ScannerViewModel) {
         }
     }
 
-    if (confirmClear) AlertDialog(
-        onDismissRequest = { confirmClear = false },
-        text = { Text(stringResource(R.string.new_document_confirm)) },
-        confirmButton = { TextButton(onClick = { confirmClear = false; vm.clear() }) { Text(stringResource(R.string.delete_all)) } },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
-    )
+    if (confirmClear) NewDocumentDialog(onDismiss = { confirmClear = false }) { confirmClear = false; vm.clear() }
     if (askBacks) BacksDialog(onDismiss = { askBacks = false }) { reversed -> askBacks = false; stay(); vm.interleave(reversed) }
 }
 
@@ -439,67 +407,4 @@ private fun BacksDialog(onDismiss: () -> Unit, onConfirm: (backsReversed: Boolea
         confirmButton = { TextButton(onClick = { onConfirm(reversed) }) { Text(stringResource(R.string.put_together)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
-}
-
-/**
- * Saving the PDF in a folder chosen in Android's dialog, any folder, also
- * one that a synchronising app watches. Returns what starts it.
- */
-@Composable
-fun rememberSavePdf(vm: ScannerViewModel): () -> Unit {
-    val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        if (uri != null) vm.export {
-            val ok = runCatching { context.contentResolver.openOutputStream(uri)?.use { vm.writePdf(it) } ?: false }.getOrDefault(false)
-            // Un PDF a medias no se deja en la carpeta
-            if (!ok) runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
-            ok
-        }
-    }
-    return { launcher.launch(vm.baseName() + ".pdf") }
-}
-
-fun filterName(f: Filter) = when (f) {
-    Filter.COLOR -> R.string.filter_color
-    Filter.GREY -> R.string.filter_grey
-    Filter.BLACK_WHITE -> R.string.filter_bw
-    Filter.WHITEBOARD -> R.string.filter_whiteboard
-    Filter.ORIGINAL -> R.string.filter_original
-}
-
-// Lo compartido va a cache/share, que el FileProvider deja leer a la app elegida
-private fun shareDir(context: Context) = File(context.cacheDir, "share").apply {
-    deleteRecursively(); mkdirs()
-}
-
-suspend fun sharePdf(context: Context, vm: ScannerViewModel): Boolean {
-    val file = File(shareDir(context), vm.baseName() + ".pdf")
-    if (!file.outputStream().use { vm.writePdf(it) }) return false
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-    share(context, Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri)
-        .also { it.clipData = ClipData.newRawUri(file.name, uri) })
-    return true
-}
-
-suspend fun shareImages(context: Context, vm: ScannerViewModel): Boolean {
-    val dir = shareDir(context)
-    val base = vm.baseName()
-    val uris = withContext(Dispatchers.IO) {
-        vm.pages.mapIndexedNotNull { i, page ->
-            val result = vm.resultFile(page)?.takeIf { it.isFile } ?: return@withContext null
-            val copy = File(dir, "%s-%02d.%s".format(base, i + 1, result.extension))
-            result.copyTo(copy, overwrite = true)
-            FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
-        }
-    } ?: return false
-    val intent = Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/*")
-        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-    intent.clipData = ClipData.newRawUri(base, uris.first()).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
-    share(context, intent)
-    return true
-}
-
-private suspend fun share(context: Context, intent: Intent) = withContext(Dispatchers.Main) {
-    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(intent, null))
 }

@@ -17,7 +17,7 @@ import java.io.File
 /** One page: its photo, where the page is in it, and how it is finished. */
 data class Page(
     val id: String,
-    /** The photo, upright, as a file of the document's folder. */
+    /** The photo, as a file of the document's folder; [turn] makes it upright. */
     val photo: String,
     val photoWidth: Int,
     val photoHeight: Int,
@@ -43,6 +43,12 @@ data class Page(
      */
     val turn: Int = 0,
 )
+
+/** The page without its finished image and words: what they are made from. */
+fun Page.unmade() = copy(result = null, words = null)
+
+/** The whole photo, as an outline. */
+fun whole(w: Int, h: Int) = Quad(Point(0.0, 0.0), Point(w - 1.0, 0.0), Point(w - 1.0, h - 1.0), Point(0.0, h - 1.0))
 
 class DocumentStore(val dir: File) {
 

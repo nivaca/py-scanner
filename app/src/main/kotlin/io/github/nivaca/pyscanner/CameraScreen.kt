@@ -2,8 +2,8 @@
 /*
  * La pantalla de la cámara: la imagen entera del sensor (4:3, sin recortar),
  * el contorno de la página encima, y los mandos: arriba cancelar el
- * escaneo, la foto automática y los ajustes; abajo la importación desde la galería, el disparador en el
- * centro y la última página, que lleva a todas.
+ * escaneo, la foto automática y los ajustes; abajo la importación desde la
+ * galería, el disparador en el centro y la última página, que lleva a todas.
  * Vista previa, análisis y foto usan la misma imagen del sensor, así que el
  * contorno cae en su sitio y la foto es lo que se ve.
  */
@@ -61,7 +61,6 @@ import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -90,7 +89,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -101,11 +99,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
-// Ámbar, como las esquinas del icono; verde cuando va a disparar
-private val Amber = Color(0xFFFFCA28)
+// Verde cuando va a disparar; si no, ámbar
 private val Ready = Color(0xFF66BB6A)
 
 @Composable
@@ -194,18 +193,7 @@ fun CameraScreen(vm: ScannerViewModel) {
     }
 
     // Lo cancelado no se recupera: se pregunta antes
-    if (askCancel) {
-        val n = vm.pages.size
-        AlertDialog(
-            onDismissRequest = { askCancel = false },
-            title = { Text(stringResource(R.string.cancel_scan_title)) },
-            text = {
-                Text(if (n > 0) pluralStringResource(R.plurals.cancel_scan_pages, n, n) else stringResource(R.string.cancel_scan_import))
-            },
-            confirmButton = { TextButton(onClick = { askCancel = false; vm.clear() }) { Text(stringResource(R.string.cancel_scan)) } },
-            dismissButton = { TextButton(onClick = { askCancel = false }) { Text(stringResource(R.string.keep_scanning)) } },
-        )
-    }
+    if (askCancel) CancelScanDialog(vm.pages.size + vm.pending, onDismiss = { askCancel = false }) { askCancel = false; vm.clear() }
 }
 
 @Composable
@@ -352,8 +340,7 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
             // Al salir, la cámara queda libre para otras apps
             if (future.isDone) future.get().unbindAll()
             capture = null
-            // Only now: a photo still being taken reports its error on this
-            // thread while the camera is let go, and a closed one throws
+            // Después de soltar la cámara: CameraX aún puede usar el hilo del análisis
             worker.shutdown()
         }
     }
@@ -366,7 +353,7 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
         if (vm.shutter == taken) return@LaunchedEffect
         taken = vm.shutter
         vm.capturing(true)
-        takePhoto(c, worker, vm, optics)
+        takePhoto(c, vm, optics)
     }
 
     // La imagen con la forma del sensor, centrada; el contorno en la misma caja
@@ -410,8 +397,10 @@ private fun useCases(view: PreviewView, worker: Executor, vm: ScannerViewModel, 
     return group to capture
 }
 
-private fun takePhoto(capture: ImageCapture, worker: Executor, vm: ScannerViewModel, optics: Pair<Float, Float>?) {
-    capture.takePicture(worker, object : ImageCapture.OnImageCapturedCallback() {
+private fun takePhoto(capture: ImageCapture, vm: ScannerViewModel, optics: Pair<Float, Float>?) {
+    // Not on the analysis thread, where it would wait for a frame to end; and
+    // never shut, so a photo that fails while the camera goes can still say so
+    capture.takePicture(Dispatchers.Default.asExecutor(), object : ImageCapture.OnImageCapturedCallback() {
         override fun onCaptureSuccess(image: ImageProxy) {
             // El JPEG tal como sale, y cuánto hay que girarlo
             val buffer = image.planes[0].buffer.apply { rewind() }

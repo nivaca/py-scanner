@@ -30,3 +30,5 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
 - The camera screen: the shutter in the middle, between the import and
   the last page (with the number of pages, opening the grid); with the
   phone turned sideways, the preview fits and the controls go to the sides.
+- A scan cancelled from the camera screen: its pages deleted and an import
+  under way stopped, after a question; the import's progress shown.

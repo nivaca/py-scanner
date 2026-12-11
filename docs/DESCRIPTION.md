@@ -448,6 +448,17 @@ phone turned sideways the preview used to come out taller than the
 screen, because it always took the whole width. Now it fits on either
 side, and the controls go in two columns beside it.
 
+A scan could not be given up from the camera, only from the grid, with
+"New document" in the menu of the export. Now the camera screen has
+"Cancel" at the top left, beside the automatic photo, whenever there are
+pages or an import is under way. After a question that says how many
+pages will go, it deletes them and stops the import. Work that had
+already begun does not come back afterwards: each scan has a number,
+which grows when it is cancelled, and a photo or an import that ends under
+an older number deletes its file instead of adding a page. Pages still
+waiting to be made are skipped. While photos come from the gallery, a
+line above the shutter says how far it has got ("Importing 3 of 12…").
+
 
 Testing
 -------

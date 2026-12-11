@@ -34,3 +34,6 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
   importación y la última página (con el número de páginas, que abre la
   cuadrícula); con el teléfono apaisado, la imagen cabe y los mandos van a
   los lados.
+- Un escaneo cancelado desde la pantalla de la cámara: se borran sus
+  páginas y se detiene la importación en curso, tras una pregunta; se ve
+  el avance de la importación.

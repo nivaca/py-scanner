@@ -12,6 +12,16 @@
     <string name="done_pages">Listo (%1$d)</string>
     <string name="photo_failed">No se pudo tomar la foto</string>
     <string name="import_failed">No se pudo importar una imagen</string>
+    <string name="cancel_scan">Cancelar el escaneo</string>
+    <string name="cancel_scan_title">¿Cancelar este escaneo?</string>
+    <plurals name="cancel_scan_pages">
+        <item quantity="one">Se borrará su página.</item>
+        <item quantity="many">Se borrarán sus %1$d páginas.</item>
+        <item quantity="other">Se borrarán sus %1$d páginas.</item>
+    </plurals>
+    <string name="cancel_scan_import">Se detendrá la importación en curso.</string>
+    <string name="keep_scanning">Seguir escaneando</string>
+    <string name="importing">Importando %1$d de %2$d…</string>
     <!-- Esquinas -->
     <string name="corners_hint">Arrastre las esquinas, o el medio de un lado, hasta los bordes de la página.</string>
     <string name="whole_photo">Foto entera</string>

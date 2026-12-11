@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
  * La pantalla de la cámara: la imagen entera del sensor (4:3, sin recortar),
- * el contorno de la página encima, y los mandos: arriba la foto automática
- * y los ajustes; abajo la importación desde la galería, el disparador en el
+ * el contorno de la página encima, y los mandos: arriba cancelar el
+ * escaneo, la foto automática y los ajustes; abajo la importación desde la galería, el disparador en el
  * centro y la última página, que lleva a todas.
  * Vista previa, análisis y foto usan la misma imagen del sensor, así que el
  * contorno cae en su sitio y la foto es lo que se ve.
@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -79,6 +80,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -101,6 +103,7 @@ fun CameraScreen(vm: ScannerViewModel) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(hasCamera(context)) }
     var refused by remember { mutableStateOf(false) }
+    var askCancel by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         granted = ok; refused = !ok
     }
@@ -123,18 +126,22 @@ fun CameraScreen(vm: ScannerViewModel) {
             Permission(refused, onAsk = { ask.launch(Manifest.permission.CAMERA) }, modifier = Modifier.align(Alignment.Center))
         }
         val gallery = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        // Hay algo que cancelar: páginas tomadas, o una importación en curso
+        val cancellable = vm.pages.isNotEmpty() || vm.importing != null
+        val cancel = @Composable { if (cancellable) CancelButton { askCancel = true } }
         val shutter = @Composable { Shutter(enabled = granted && !vm.capturing, onClick = { vm.shoot() }) }
 
         if (!wide) {
-            // Arriba: la foto automática a la izquierda, los ajustes a la derecha
+            // Above, three slots too: cancel, the automatic photo, the settings
             Row(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().safeDrawingPadding().padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { cancel() }
                 AutoChip(vm)
-                SettingsButton(vm)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { SettingsButton(vm) }
             }
+            ImportProgress(vm, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 132.dp))
             // Below, three slots of the same width, so the shutter is in the middle
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 24.dp),
@@ -145,15 +152,16 @@ fun CameraScreen(vm: ScannerViewModel) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LastPage(vm) }
             }
         } else {
-            // A la izquierda: la foto automática arriba, los ajustes abajo
+            // A la izquierda: cancelar arriba, la foto automática en medio, los ajustes abajo
             Column(
-                Modifier.align(Alignment.CenterStart).fillMaxHeight().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                Modifier.align(Alignment.CenterStart).fillMaxHeight().safeDrawingPadding().padding(horizontal = 4.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.Start,
             ) {
-                AutoChip(vm)
-                SettingsButton(vm)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.TopStart) { cancel() }
+                AutoChip(vm, Modifier.padding(start = 8.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomStart) { SettingsButton(vm) }
             }
+            ImportProgress(vm, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 16.dp))
             // On the right, the same three slots, from top to bottom
             Column(
                 Modifier.align(Alignment.CenterEnd).fillMaxHeight().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -165,15 +173,46 @@ fun CameraScreen(vm: ScannerViewModel) {
             }
         }
     }
+
+    // Lo cancelado no se recupera: se pregunta antes
+    if (askCancel) {
+        val n = vm.pages.size
+        AlertDialog(
+            onDismissRequest = { askCancel = false },
+            title = { Text(stringResource(R.string.cancel_scan_title)) },
+            text = {
+                Text(if (n > 0) pluralStringResource(R.plurals.cancel_scan_pages, n, n) else stringResource(R.string.cancel_scan_import))
+            },
+            confirmButton = { TextButton(onClick = { askCancel = false; vm.clear() }) { Text(stringResource(R.string.cancel_scan)) } },
+            dismissButton = { TextButton(onClick = { askCancel = false }) { Text(stringResource(R.string.keep_scanning)) } },
+        )
+    }
+}
+
+@Composable
+private fun CancelButton(onClick: () -> Unit) = TextButton(onClick = onClick) {
+    Text(stringResource(R.string.cancel), color = Color.White)
+}
+
+// «Importando 3 de 12…», mientras llegan las fotos de la galería
+@Composable
+private fun ImportProgress(vm: ScannerViewModel, modifier: Modifier) {
+    val (done, total) = vm.importing ?: return
+    Text(
+        stringResource(R.string.importing, done + 1, total), color = Color.White,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = modifier.background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 // Turns the automatic photo on and off
 @Composable
-private fun AutoChip(vm: ScannerViewModel) = FilterChip(
+private fun AutoChip(vm: ScannerViewModel, modifier: Modifier = Modifier) = FilterChip(
     selected = vm.settings.autoCapture,
     onClick = { vm.settings.autoCapture(!vm.settings.autoCapture) },
     label = { Text(stringResource(R.string.auto_capture)) },
     colors = FilterChipDefaults.filterChipColors(labelColor = Color.White),
+    modifier = modifier,
 )
 
 @Composable

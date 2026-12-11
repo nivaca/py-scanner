@@ -13,6 +13,15 @@
     <string name="done_pages">Done (%1$d)</string>
     <string name="photo_failed">The photo could not be taken</string>
     <string name="import_failed">A picture could not be imported</string>
+    <string name="cancel_scan">Cancel the scan</string>
+    <string name="cancel_scan_title">Cancel this scan?</string>
+    <plurals name="cancel_scan_pages">
+        <item quantity="one">Its page will be deleted.</item>
+        <item quantity="other">Its %1$d pages will be deleted.</item>
+    </plurals>
+    <string name="cancel_scan_import">The import under way will stop.</string>
+    <string name="keep_scanning">Keep scanning</string>
+    <string name="importing">Importing %1$d of %2$d…</string>
     <!-- Corners -->
     <string name="corners_hint">Drag the corners, or the middle of a side, onto the page\'s edges.</string>
     <string name="whole_photo">Whole photo</string>

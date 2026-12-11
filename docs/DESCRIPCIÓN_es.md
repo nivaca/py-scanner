@@ -73,7 +73,10 @@ que se ve. La foto se toma con el disparador, con las teclas de volumen o
 sola (`AutoShutter`), cuando la página se queda quieta, idea de OSS
 Document Scanner. Abajo hay tres huecos iguales: la galería, el
 disparador en el centro y la última página, que lleva a la cuadrícula;
-con el teléfono apaisado, los mandos van en columnas a los lados. Si en una foto no se halla la página, el editor de
+con el teléfono apaisado, los mandos van en columnas a los lados.
+Arriba, «Cancelar» abandona el escaneo: borra sus páginas y detiene la
+importación; cada escaneo lleva un número, y el trabajo de uno anterior
+que termine después no añade páginas. Si en una foto no se halla la página, el editor de
 esquinas se abre enseguida, con asas en las esquinas y en el medio de los
 lados y una lupa bajo el dedo, ideas de doc-skanner.
 

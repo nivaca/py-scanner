@@ -75,9 +75,15 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<Int?>(null)
     /** The pages chosen in the grid, by id; empty when none is. */
     var selected by mutableStateOf(setOf<String>())
+    /** An import under way: how many photos are done, of how many. */
+    var importing by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
     /** The last change that can still be undone, if any. */
     var undo by mutableStateOf<Undo?>(null)
         private set
+
+    // Grows when the scan is cancelled: work begun before it adds no page
+    private var scan = 0
 
     // Dos trabajos a la vez como mucho: el teléfono sigue fluido
     private val work = Dispatchers.Default.limitedParallelism(2)
@@ -107,6 +113,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
      * length in pixels, if the camera told them.
      */
     fun addPhoto(jpeg: ByteArray, rotation: Int, focalMm: Float?, sensorMm: Float?) = viewModelScope.launch {
+        val mine = scan
         val page = withContext(work) {
             val bytes = MatOfByte(*jpeg)
             // Sin aplicar la orientación EXIF del JPEG: el giro lo dice CameraX
@@ -118,15 +125,26 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
             newPage(photo, focal, System.currentTimeMillis()).also { photo.release() }
         }
         capturing = false
-        add(page)
+        // Tomada mientras se cancelaba el escaneo: no entra
+        if (mine == scan) add(page) else store.delete(page.photo)
     }
 
     /** Photos chosen in the gallery, in that order. */
     fun import(uris: List<Uri>) = viewModelScope.launch {
-        for (uri in uris) {
+        val mine = scan
+        for ((i, uri) in uris.withIndex()) {
+            // Cancelado el escaneo, no se importa más
+            if (mine != scan) break
+            importing = i to uris.size
             val page = withContext(work) { runCatching { importOne(uri) }.getOrNull() }
-            if (page != null) add(page) else message = R.string.import_failed
+            when {
+                // The photo being read when the scan was cancelled goes too
+                mine != scan -> page?.let { store.delete(it.photo) }
+                page != null -> add(page)
+                else -> message = R.string.import_failed
+            }
         }
+        if (mine == scan) importing = null
     }
 
     private fun importOne(uri: Uri): Page {
@@ -267,8 +285,10 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         u.removed.forEach { store.delete(it.photo, it.result, it.words) }
     }
 
-    /** Starts a new document: every page and its files go. */
+    /** Starts a new document: every page and its files go, and an import stops. */
     fun clear() {
+        scan++
+        importing = null
         keep()
         val old = pages
         pages = emptyList()
@@ -293,6 +313,8 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     fun render(page: Page) = viewModelScope.launch {
         busy = busy + page.id
         val made = withContext(work) {
+            // Borrada (o cancelado el escaneo) mientras esperaba su turno
+            if (page(page.id) == null) return@withContext null
             runCatching {
                 val photo = Imgcodecs.imread(store.file(page.photo).path)
                 val out = PageProcessor.process(photo, page.quad, page.focal, page.filter, page.rotation)

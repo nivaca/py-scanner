@@ -3,6 +3,12 @@
 All notable changes to py-scanner, a scanner of documents for Android. The
 source is on [GitHub](https://github.com/nivaca/py-scanner).
 
+## Unreleased
+
+- A page is shown as soon as its image is made, without waiting for its text: the text is read afterwards, in the background, one page at a time, and never while the camera is open.
+- Exporting the PDF waits for the text still to be read, and says how many pages have it; sharing the images does not wait for it.
+- When the languages change, only the text is read again, not the images made again.
+
 ## 1.0 — 2026-12-11
 
 - The first version: a scanner of documents that works without the

@@ -7,7 +7,7 @@ up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
 from py-tagger. Its first version came out on 11 December 2026, and the
-current one is 1.0. Here I explain how it was made, in thirteen stages.
+current one is 1.0. Here I explain how it was made, in fourteen stages.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -370,9 +370,10 @@ downloaded every file once and compared each one with the SHA-1 that git
 keeps of it. This download is the only thing for which the app uses the
 internet.
 
-A page's text is recognised when the page is made, on the cleaned image,
-and its words are kept beside the page with their boxes; when the
-languages change, the pages are made again. In the PDF the words go into
+A page's text is recognised on the cleaned image, and its words are kept
+beside the page with their boxes; when the languages change, the text is
+read again. (At first the text was read when the page was made; stage 14
+tells why it is now read apart.) In the PDF the words go into
 an invisible layer, in the manner of Tesseract's own PDF output, whose
 `pdfrenderer.cpp` I read: a font whose glyphs are all empty, placed word
 by word on its box, stretched to its width, and drawn in the mode that
@@ -605,6 +606,43 @@ deposit; the README was mended at once, and the record's description with
 it.
 
 
+14. The text in the background
+------------------------------
+
+After a photo, the page took some five seconds on my phone to be shown.
+I timed each step on the computer, on one core: reading the photo and
+turning it upright took about 90 ms, straightening and cleaning 10 to 30,
+writing the image 5 to 30, and reading the text of a dense A4 page 2.2
+seconds. Neither the number of languages (English alone, or with
+Spanish) nor the size of the image (2,000 pixels or 3,500) changed that
+much, and Tesseract was not faster with more cores. A phone is several
+times slower. The fault was not the reading but where it was: the page
+was shown only once its text was read, and each page waiting for its
+text held one of the two places of work, so that the next pages were not
+even made until then.
+
+So the text is now read apart. The finished image goes to the screen as
+soon as it is written, and a reader of its own, one page at a time,
+takes the pages that have an image but no text. It never works while the
+camera is open, since the camera, its live outline and the next photo
+want the processor; it starts again when the camera is left, in the
+review or the grid, where the pages are usually looked at for a while.
+A page changed while its text is read gets its new text later, and the
+old one is thrown away; if the languages change, the words of every page
+are dropped and read again, without making the images again. An image
+whose text cannot be read (no language, or a failure of Tesseract) is not
+tried again, so that the reader does not turn in circles.
+
+The PDF needs the text, so its export waits for it: if some page is not
+read yet, the reader works even with the camera open, and a line over
+the page says how many pages are read ("Reading the text for the PDF: 8
+of 11 pages"). The images need no text, and their export waits only for
+the images. The first try of this in the emulator failed at once: the
+count of pages read was written from inside the block that Compose
+watches, where nothing may be written; it is now written by whoever
+waits.
+
+
 Testing
 -------
 
@@ -690,11 +728,17 @@ and one file of words, and nothing left of the work for the first turns. The new
 tried in both languages and both ways of holding the phone: a PDF saved
 from the sheet reached its folder, with its 11 pages and its title;
 sharing the PDF and the images opened Android's panel; and "Start over"
-left an empty document, no files but its index, and no name.
+left an empty document, no files but its index, and no name. The text in
+the background was tried with a photo of the virtual room, made 1.2
+seconds after the shutter, and with dense pages of text, imported three
+at a time: made 2.9 seconds after the import, with no text read while
+the camera stayed open; read in the review; and, when the PDF was shared
+at once, the export waited with its line of progress and gave a PDF of
+11 pages whose text `pdftotext` gave back.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
 py-scanner has 84 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 8,950
-lines: 3,030 of Kotlin in the app, 1,590 in the treatment of images (320
+the store texts, the table of languages, tests and tools) with about 9,100
+lines: 3,150 of Kotlin in the app, 1,590 in the treatment of images (320
 of them FairScan's `ContourOrientation.kt`), 1,080 in their tests, and
 2,220 in the tools and their tests.

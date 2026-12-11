@@ -41,7 +41,11 @@
     <string name="share_pdf_why">With another app</string>
     <string name="share_images_why">One image a page, with another app</string>
     <string name="export_done">Done</string>
-    <string name="export_failed">The export failed, or some page is not ready yet</string>
+    <string name="export_failed">The export failed, or some page could not be made</string>
+    <plurals name="reading_text">
+        <item quantity="one">Reading the text for the PDF: %1$d of %2$d page</item>
+        <item quantity="other">Reading the text for the PDF: %1$d of %2$d pages</item>
+    </plurals>
     <!-- Order and selection -->
     <string name="order">Order</string>
     <string name="select_pages">Select pages</string>
@@ -97,7 +101,7 @@
     <string name="paper">Paper of the PDF</string>
     <string name="letter">Letter</string>
     <string name="recognise_text">Recognise the text</string>
-    <string name="recognise_text_why">The PDF gets the page\'s text, invisible, to search and copy it. Done on this phone.</string>
+    <string name="recognise_text_why">The PDF gets the page\'s text, invisible, to search and copy it. Done on this phone, in the background, while the camera is closed.</string>
     <string name="languages">Languages of the text</string>
     <string name="languages_why">English and Spanish come with the app. Other languages are downloaded when chosen, from Tesseract\'s data on GitHub, and checked before use.</string>
     <string name="search_language">Search a language</string>

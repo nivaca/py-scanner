@@ -56,7 +56,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -195,7 +194,7 @@ fun PagesScreen(vm: ScannerViewModel) {
         )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if (vm.exporting || vm.busy.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
+            WorkBar(vm, vm.exporting || vm.busy.isNotEmpty())
             PageGrid(vm, grid, selected)
         }
     }

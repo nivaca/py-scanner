@@ -56,7 +56,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -171,8 +170,7 @@ fun ReviewScreen(vm: ScannerViewModel, id: String) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 TopBar(vm, pager.currentPage, onRename = { renaming = true })
                 // Una línea fina mientras se hace la página o se exporta
-                if (vm.exporting || current.id in vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp))
-                else Spacer(Modifier.height(3.dp))
+                WorkBar(vm, vm.exporting || current.id in vm.busy, thin = true)
                 if (wide) Row(Modifier.weight(1f)) {
                     stage(Modifier.weight(1f).fillMaxHeight())
                     Column(Modifier.width(360.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) { controls() }

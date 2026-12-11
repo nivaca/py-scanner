@@ -104,7 +104,7 @@ Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
 documentación y el envoltorio de Gradle, son 84 archivos propios y unas
-8950 líneas: 3030 de Kotlin en la app, 1590 en el tratamiento de imágenes
+9100 líneas: 3150 de Kotlin en la app, 1590 en el tratamiento de imágenes
 (320 de FairScan), 1080 en sus pruebas y 2220 en las herramientas de
 publicación.
 
@@ -144,8 +144,8 @@ estirada a su ancho e invisible.
 Los datos son los de tessdata_fast, en un commit fijo. El inglés y el
 español van en el APK; los otros 124 idiomas se bajan desde los ajustes y
 se comprueban con su tamaño y su SHA-256, según una tabla del APK
-(`assets/tessdata.tsv`). El texto se reconoce al hacer la página, sobre la
-imagen ya limpia.
+(`assets/tessdata.tsv`). El texto se lee aparte, sobre la imagen ya hecha y
+con la cámara cerrada.
 
 ### El documento
 
@@ -220,7 +220,12 @@ la cámara estuviera lista, una página cuyo archivo se borró mientras se
 escribía, y, solo en la versión release, un PDF sin páginas, porque R8
 había movido de paquete la clase que buscaba la fuente por una ruta
 relativa; y la cuadrícula, que al invertir el orden saltaba al final
-siguiendo a la página que estaba arriba.
+siguiendo a la página que estaba arriba. La lectura del texto en segundo
+plano se probó con tres páginas densas importadas: hechas en 2,9 s, sin
+texto mientras la cámara siguió abierta, y un PDF compartido enseguida,
+que esperó el texto con su línea de avance y salió con 11 páginas y su
+texto. La primera prueba falló: el avance se escribía dentro del bloque
+que Compose vigila, donde no se puede escribir.
 
 ## Plataforma
 

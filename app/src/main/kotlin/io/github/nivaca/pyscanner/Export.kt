@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.filled.Share
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,6 +106,26 @@ fun ExportSheet(vm: ScannerViewModel, ways: List<ExportWay>, onDismiss: () -> Un
     }
 }
 
+/**
+ * A thin bar while pages are made or exported ([working]); while an export
+ * waits for the text, how many pages have it.
+ */
+@Composable
+fun WorkBar(vm: ScannerViewModel, working: Boolean, thin: Boolean = false) {
+    val reading = vm.reading
+    val bar = if (thin) Modifier.fillMaxWidth().height(3.dp) else Modifier.fillMaxWidth()
+    when {
+        reading != null -> {
+            Text(pluralStringResource(R.plurals.reading_text, reading.second, reading.first, reading.second),
+                style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            LinearProgressIndicator(progress = { reading.first / reading.second.toFloat() }, modifier = bar)
+        }
+        working -> LinearProgressIndicator(bar)
+        // Sin trabajo, el mismo alto, para que nada salte
+        thin -> Spacer(Modifier.height(3.dp))
+    }
+}
+
 // Lo compartido va a cache/share, que el FileProvider deja leer a la app elegida
 private fun shareDir(context: Context) = File(context.cacheDir, "share").apply {
     deleteRecursively(); mkdirs()
@@ -120,8 +143,10 @@ suspend fun sharePdf(context: Context, vm: ScannerViewModel): Boolean {
     return true
 }
 
-/** Offers the finished pages, numbered, to another app; false if one is not ready. */
+/** Offers the finished pages, numbered, to another app; false if one could not be made. */
 suspend fun shareImages(context: Context, vm: ScannerViewModel): Boolean {
+    // Las imágenes no esperan el texto, solo a que estén hechas
+    if (!vm.awaitImages()) return false
     val dir = shareDir(context)
     val base = vm.baseName()
     val uris = withContext(Dispatchers.IO) {

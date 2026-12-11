@@ -29,7 +29,9 @@ Lo que hace
 - **Texto.** El reconocimiento del texto con Tesseract, en el teléfono. El
   inglés y el español vienen con la app; los demás idiomas se descargan
   cuando se piden, y cada archivo se comprueba contra una suma conocida. El
-  texto va en el PDF como una capa invisible, para buscarlo y copiarlo.
+  texto va en el PDF como una capa invisible, para buscarlo y copiarlo. Se
+  lee en segundo plano, después de mostrar la página y nunca con la cámara
+  abierta; la exportación del PDF espera lo que falte.
 - **Salida.** PDF de varias páginas (las de blanco y negro, pequeñas, con
   la compresión de fax CCITT Grupo 4) o JPEG; se comparte con otras apps o
   se guarda en cualquier carpeta, también en una que vigile una app de

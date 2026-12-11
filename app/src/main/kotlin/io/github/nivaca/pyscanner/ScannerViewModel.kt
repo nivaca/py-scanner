@@ -2,7 +2,8 @@
 /*
  * El estado de la app: el documento en curso, la pantalla que se ve, y el
  * trabajo con las páginas (fotos, importaciones, procesado, exportación),
- * que se hace fuera del hilo principal. Las fotos y los resultados van a
+ * que se hace fuera del hilo principal. El texto de las páginas se lee
+ * aparte, después de que se ven, y nunca con la cámara abierta. Las fotos y los resultados van a
  * disco; en memoria solo queda la lista de páginas. También el orden de
  * las páginas, la selección y el último cambio que se puede deshacer.
  */
@@ -13,10 +14,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,6 +29,8 @@ import io.github.nivaca.pyscanner.imageprocessing.PdfImages
 import io.github.nivaca.pyscanner.imageprocessing.PdfWriter
 import io.github.nivaca.pyscanner.imageprocessing.Quad
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.opencv.android.Utils
@@ -76,6 +81,9 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     /** An export under way. */
     var exporting by mutableStateOf(false)
         private set
+    /** While an export waits for the text: pages read, of how many. */
+    var reading by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
     /** A short message for the person (a string resource), shown once. */
     var message by mutableStateOf<Int?>(null)
     /** The pages chosen in the grid, by id; empty when none is. */
@@ -98,6 +106,11 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     private val work = Dispatchers.Default.limitedParallelism(2)
     // Las fotos, de una en una y en orden: las páginas quedan como se tomaron
     private val photos = Dispatchers.Default.limitedParallelism(1)
+    // The text is read one page at a time, apart from the images
+    private val texts = Dispatchers.Default.limitedParallelism(1)
+
+    // Imágenes terminadas cuyo texto no se pudo leer: no se vuelve a intentar
+    private var unreadable by mutableStateOf(setOf<String>())
 
     private val finderOnce = lazy { PageFinder(PageModel.load(getApplication())) }
     /** Loaded once, on first use (the model takes a moment). */
@@ -110,6 +123,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         store.sweep(pages)
         // Páginas que quedaron a medias (la app se cerró mientras se procesaban)
         pages.filter { it.result == null || !store.file(it.result).isFile }.forEach { render(it) }
+        readTexts()
     }
 
     fun shoot() {
@@ -384,10 +398,10 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Makes the finished page (and its words, if text is recognised) in the
-     * background. Work for a page that has changed since is left undone:
-     * a page turned three times quickly is made once or twice, not three
-     * times, and its text is read only for the last.
+     * Makes the finished page in the background, and shows it as soon as it
+     * is there; its text is read later, by [readTexts]. Work for a page that
+     * has changed since is left undone: a page turned three times quickly
+     * is made once or twice, not three times.
      */
     fun render(page: Page) = viewModelScope.launch {
         rendering[page.id] = (rendering[page.id] ?: 0) + 1
@@ -401,16 +415,16 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val left = rendering.getValue(page.id) - 1
         if (left > 0) rendering[page.id] = left else { rendering.remove(page.id); busy = busy - page.id }
         if (made != null && stillAs(page)) {
-            pages = pages.map { if (it.id == page.id) it.copy(result = made.first, words = made.second) else it }
+            pages = pages.map { if (it.id == page.id) it.copy(result = made, words = null) else it }
             store.save(pages)
         } else if (made != null) {
             // Hecho para una página que cambió o se borró entretanto
-            store.delete(made.first, made.second)
+            store.delete(made)
         }
     }
 
-    // La página terminada y sus palabras, como archivos de la carpeta
-    private fun make(page: Page): Pair<String, String?> {
+    // La página terminada, como archivo de la carpeta
+    private fun make(page: Page): String {
         // The photo as it was kept, made upright here
         val photo = Imgcodecs.imread(store.file(page.photo).path, Imgcodecs.IMREAD_COLOR or Imgcodecs.IMREAD_IGNORE_ORIENTATION)
         PageProcessor.rotate(photo, page.turn)
@@ -421,11 +435,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
             // El blanco y negro sin pérdidas, en PNG; lo demás en JPEG
             val name = if (page.filter == Filter.BLACK_WHITE) "${page.id}-$stamp.png" else "${page.id}-$stamp.jpg"
             Imgcodecs.imwrite(store.file(name).path, out, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 90))
-            // Reading the text is the slowest part: not for a page already changed
-            val words = if (settings.recognise && stillAs(page)) ocr.recognise(out, settings.languages)?.let { text ->
-                "${page.id}-$stamp.words".also { store.file(it).writeText(text) }
-            } else null
-            return name to words
+            return name
         } finally {
             out.release()
         }
@@ -434,8 +444,88 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     // Whether the page is still there and as it was when its work began
     private fun stillAs(page: Page) = page(page.id)?.unmade() == page.unmade()
 
-    /** Recognises the text again on every page (after the languages change). */
-    fun recogniseAll() = pages.forEach { change(it.id) { p -> p } }
+    /**
+     * Reads the text of the pages, for ever, one page at a time, each once
+     * its image is made. Never while the camera is open, which wants the
+     * processor for itself, unless an export waits for the text.
+     */
+    private fun readTexts() = viewModelScope.launch {
+        while (true) {
+            val page = snapshotFlow { toRead() }.filterNotNull().first()
+            read(page)
+        }
+    }
+
+    // La próxima página sin texto, si es momento de leerla
+    private fun toRead(): Page? {
+        if (!settings.recognise) return null
+        if (screen == Screen.Camera && !exporting) return null
+        return pages.firstOrNull { it.result != null && it.words == null && it.result !in unreadable }
+    }
+
+    // Lee el texto de la imagen terminada de una página y lo guarda con ella
+    private suspend fun read(page: Page) {
+        val result = page.result ?: return
+        val languages = settings.languages
+        val words = withContext(texts) {
+            runCatching {
+                val mat = Imgcodecs.imread(store.file(result).path,
+                    if (page.filter.grey) Imgcodecs.IMREAD_GRAYSCALE else Imgcodecs.IMREAD_COLOR)
+                try {
+                    if (mat.empty()) null else ocr.recognise(mat, languages)
+                } finally {
+                    mat.release()
+                }
+            }.getOrNull()?.let { text -> "${page.id}-${System.nanoTime()}.words".also { store.file(it).writeText(text) } }
+        }
+        val now = page(page.id)
+        // Solo si la página sigue con la misma imagen, y los idiomas son los mismos
+        val same = now?.result == result && now.words == null && settings.languages == languages
+        when {
+            words != null && same -> {
+                pages = pages.map { if (it.id == page.id) it.copy(words = words) else it }
+                store.save(pages)
+            }
+            words != null -> store.delete(words)
+            // No language, or Tesseract failed: this image is not tried again
+            same -> unreadable = unreadable + result
+        }
+    }
+
+    /** Reads the text of every page again (after the languages change). */
+    fun recogniseAll() {
+        val old = pages.mapNotNull { it.words }
+        unreadable = emptySet()
+        pages = pages.map { it.copy(words = null) }
+        store.save(pages)
+        store.delete(*old.toTypedArray())
+    }
+
+    /** Waits until no page is being made; false if one could not be made. */
+    suspend fun awaitImages(): Boolean {
+        snapshotFlow { busy.isEmpty() }.first { it }
+        return pages.isNotEmpty() && pages.all { resultFile(it)?.isFile == true }
+    }
+
+    // Espera las imágenes y el texto de todas las páginas, y dice el avance
+    private suspend fun awaitTexts(): Boolean {
+        if (!awaitImages()) return false
+        try {
+            snapshotFlow {
+                // Lo que falta: páginas que se hacen, o sin texto todavía
+                val left = if (!settings.recognise) 0
+                else pages.count { it.id in busy || (it.words == null && it.result !in unreadable) }
+                left to pages.size
+            }.first { (left, all) ->
+                // The block above only reads: the progress is written here
+                reading = if (left == 0) null else (all - left) to all
+                left == 0
+            }
+        } finally {
+            reading = null
+        }
+        return awaitImages()
+    }
 
     /** The document's name, as the person sees it. */
     val title: String get() = settings.title.ifBlank { defaultTitle() }
@@ -450,8 +540,11 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     fun baseName(): String = title.replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "-").trim().take(100)
         .ifBlank { "scan-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date()) }
 
-    /** Writes the document as a PDF to [out]; false if some page is not ready. */
-    suspend fun writePdf(out: OutputStream): Boolean = withContext(work) {
+    /**
+     * Writes the document as a PDF to [out], once every page has its image
+     * and its text; false if some page could not be made.
+     */
+    suspend fun writePdf(out: OutputStream): Boolean = awaitTexts() && withContext(work) {
         val ready = pages.map { it to resultFile(it) }
         if (ready.any { it.second?.isFile != true }) return@withContext false
         val longPt = settings.paper.longSideMm * PdfWriter.PT_PER_MM
@@ -473,7 +566,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     fun export(job: suspend () -> Boolean) = viewModelScope.launch {
         if (exporting) return@launch
         exporting = true
-        val ok = runCatching { job() }.getOrDefault(false)
+        val ok = runCatching { job() }.onFailure { Log.w("Export", it) }.getOrDefault(false)
         exporting = false
         message = if (ok) R.string.export_done else R.string.export_failed
     }

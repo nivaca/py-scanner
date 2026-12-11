@@ -28,7 +28,9 @@ What it does
 - **Text.** Recognition of the text with Tesseract, on the phone. English
   and Spanish come with the app; other languages are downloaded when
   wanted, each file checked against a known checksum. The text goes into
-  the PDF as an invisible layer, so it can be searched and copied.
+  the PDF as an invisible layer, so it can be searched and copied. It is
+  read in the background, after the page is shown and never while the
+  camera is open; the export of the PDF waits for what is left.
 - **Output.** Multi-page PDF (black-and-white pages small, with the fax
   compression of CCITT Group 4) or JPEG; shared to other apps, or saved in
   any folder, also one that a synchronising app (Nextcloud, Syncthing)

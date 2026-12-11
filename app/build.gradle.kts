@@ -81,8 +81,8 @@ android {
         applicationId = "io.github.nivaca.pyscanner"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         // Instrumented tests (app/src/androidTest), run with connectedDebugAndroidTest
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

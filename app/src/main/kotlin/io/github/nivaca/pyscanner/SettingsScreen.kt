@@ -69,7 +69,6 @@ fun SettingsScreen(vm: ScannerViewModel) {
             val names = settings.languages.map { languageName(it, locale) }
             val collator = remember(locale) { Collator.getInstance(locale) }
             ListItem(
-                headlineContent = { Text(stringResource(R.string.text_recognition)) },
                 supportingContent = {
                     Text(if (settings.recognise) stringResource(R.string.recognition_on, names.sortedWith(collator).joinToString(", "))
                     else stringResource(R.string.recognition_off))
@@ -77,7 +76,7 @@ fun SettingsScreen(vm: ScannerViewModel) {
                 leadingContent = { Icon(Icons.Outlined.TextFields, null) },
                 trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                 modifier = Modifier.clickable { vm.screen = Screen.Text },
-            )
+            ) { Text(stringResource(R.string.text_recognition)) }
         }
     }
 }

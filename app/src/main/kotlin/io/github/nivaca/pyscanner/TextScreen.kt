@@ -83,11 +83,10 @@ fun TextScreen(vm: ScannerViewModel) {
             // Si se reconoce el texto o no
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.recognise_text)) },
                     supportingContent = { Text(stringResource(R.string.recognise_text_why)) },
                     trailingContent = { Switch(settings.recognise, null) },
                     modifier = Modifier.toggleable(settings.recognise, role = Role.Switch) { settings.recognise(it) },
-                )
+                ) { Text(stringResource(R.string.recognise_text)) }
                 HorizontalDivider()
                 Text(stringResource(R.string.languages), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
@@ -99,7 +98,6 @@ fun TextScreen(vm: ScannerViewModel) {
             item { Heading(stringResource(R.string.languages_in_use)) }
             items(inUse, key = { "use-" + it.code }) { lang ->
                 ListItem(
-                    headlineContent = { Text(names.getValue(lang.code)) },
                     supportingContent = { Text(detail(lang)) },
                     leadingContent = { Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary) },
                     trailingContent = {
@@ -107,7 +105,7 @@ fun TextScreen(vm: ScannerViewModel) {
                             Icon(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.language_stop))
                         }
                     },
-                )
+                ) { Text(names.getValue(lang.code)) }
             }
             if (inUse.size == 1) item {
                 Text(stringResource(R.string.languages_one), style = MaterialTheme.typography.bodySmall,
@@ -119,7 +117,6 @@ fun TextScreen(vm: ScannerViewModel) {
                 item { Heading(stringResource(R.string.languages_on_phone)) }
                 items(onPhone, key = { "phone-" + it.code }) { lang ->
                     ListItem(
-                        headlineContent = { Text(names.getValue(lang.code)) },
                         supportingContent = { Text(detail(lang)) },
                         trailingContent = {
                             if (lang.code !in Ocr.BUNDLED) IconButton(onClick = { ocr.remove(lang.code) }) {
@@ -127,7 +124,7 @@ fun TextScreen(vm: ScannerViewModel) {
                             }
                         },
                         modifier = Modifier.clickable { vm.useLanguages(settings.languages + lang.code) },
-                    )
+                    ) { Text(names.getValue(lang.code)) }
                 }
             }
 
@@ -146,7 +143,6 @@ fun TextScreen(vm: ScannerViewModel) {
             items(toDownload, key = { "get-" + it.code }) { lang ->
                 val progress = ocr.downloads[lang.code]
                 ListItem(
-                    headlineContent = { Text(names.getValue(lang.code)) },
                     supportingContent = {
                         Text(if (progress != null) stringResource(R.string.language_downloading, (progress * 100).toInt())
                         else stringResource(R.string.language_size, lang.size / 1_000_000.0))
@@ -159,7 +155,7 @@ fun TextScreen(vm: ScannerViewModel) {
                         } else Icon(Icons.Outlined.Download, stringResource(R.string.download))
                     },
                     modifier = Modifier.clickable(enabled = progress == null) { asking = lang },
-                )
+                ) { Text(names.getValue(lang.code)) }
             }
         }
     }

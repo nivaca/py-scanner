@@ -96,12 +96,11 @@ fun ExportSheet(vm: ScannerViewModel, ways: List<ExportWay>, onDismiss: () -> Un
         Text(vm.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         for (way in ways) ListItem(
-            headlineContent = { Text(stringResource(way.label)) },
             supportingContent = { Text(stringResource(way.why)) },
             leadingContent = { Icon(way.icon, contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.clickable(enabled = !vm.exporting, role = Role.Button) { onDismiss(); way.start() },
-        )
+        ) { Text(stringResource(way.label)) }
         Spacer(Modifier.height(24.dp))
     }
 }

@@ -3,7 +3,7 @@
 Los cambios de py-scanner, un escáner de documentos para Android. El código
 está en [GitHub](https://github.com/nivaca/py-scanner).
 
-## Sin publicar
+## 1.2 — 2026-12-11
 
 - El reconocimiento del texto tiene su propio panel: arriba el interruptor, luego los idiomas, primero los que están en uso, después los que ya están en el teléfono y al final los que se pueden bajar, con un buscador. Los ajustes dicen en una línea si está activado y con qué idiomas.
 - Los idiomas llevan su nombre en el idioma del teléfono, también las variantes (chino simplificado o tradicional, serbio en alfabeto latino, texto vertical…), en lugar de los códigos de Tesseract.

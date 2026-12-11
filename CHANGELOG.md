@@ -3,7 +3,7 @@
 All notable changes to py-scanner, a scanner of documents for Android. The
 source is on [GitHub](https://github.com/nivaca/py-scanner).
 
-## Unreleased
+## 1.2 — 2026-12-11
 
 - The text recognition has a panel of its own: the switch at the top, then the languages, those in use first, then those already on the phone, then those that can be downloaded, with a search field. The settings show in one line whether it is on and with which languages.
 - The languages have their names in the phone's language, also the variants (Chinese simplified or traditional, Serbian in Latin script, vertical text…), instead of Tesseract's codes.

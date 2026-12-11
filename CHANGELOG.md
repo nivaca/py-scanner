@@ -5,7 +5,7 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
 
 ## Unreleased
 
-- The languages of the text have a screen of their own: those in use at the top, then those already on the phone, then those that can be downloaded, with a search field. The settings show only which are in use.
+- The text recognition has a panel of its own: the switch at the top, then the languages, those in use first, then those already on the phone, then those that can be downloaded, with a search field. The settings show in one line whether it is on and with which languages.
 - The languages have their names in the phone's language, also the variants (Chinese simplified or traditional, Serbian in Latin script, vertical text…), instead of Tesseract's codes.
 - A download asks first, shows its progress, can be stopped, and goes on if the screen is left; at least one language always stays in use.
 - German in Fraktur no longer appears twice: the second entry was a link of 20 bytes, not data, and could not be downloaded.

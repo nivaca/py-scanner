@@ -57,8 +57,8 @@ sealed interface Screen {
     data class Review(val id: String) : Screen
     data class Corners(val id: String) : Screen
     data object Settings : Screen
-    /** The languages of the text: those in use, on the phone, to download. */
-    data object Languages : Screen
+    /** The recognition of the text: whether it is done, and its languages. */
+    data object Text : Screen
 }
 
 class ScannerViewModel(app: Application) : AndroidViewModel(app) {
@@ -466,7 +466,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     private fun toRead(): Page? {
         if (!settings.recognise) return null
         // Mientras se eligen los idiomas tampoco: se leería con los de un momento
-        if (!exporting && (screen == Screen.Camera || screen == Screen.Settings || screen == Screen.Languages)) return null
+        if (!exporting && (screen == Screen.Camera || screen == Screen.Settings || screen == Screen.Text)) return null
         return pages.firstOrNull { it.result != null && it.words == null && it.result !in unreadable }
     }
 

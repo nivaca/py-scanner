@@ -642,8 +642,8 @@ watches, where nothing may be written; it is now written by whoever
 waits.
 
 
-15. The languages on a screen of their own
-------------------------------------------
+15. The text recognition on a panel of its own
+----------------------------------------------
 
 The languages were a list of 124 boxes at the foot of the settings. The
 two in use were somewhere in the middle, under E and S; the variants
@@ -651,8 +651,10 @@ showed Tesseract's codes, as "Chinese (sim_vert)" or "Azerbaijani
 (cyrl)"; one touch started a download without asking; and a download
 stopped if the settings were left before it ended.
 
-Now the settings keep only a line with the languages in use, which opens
-their screen. At the top are those in use, each with a button to stop
+Now the text recognition has a panel of its own. The settings keep one
+line that says whether it is on and with which languages, and opens the
+panel: the switch at the top, and the languages below it. First come
+those in use, each with a button to stop
 using it, except the last one, since the text cannot be read with no
 language; then those already on the phone and not in use, which a touch
 puts in use and, if they were downloaded, can be deleted; and at the end
@@ -774,10 +776,11 @@ seconds after the shutter, and with dense pages of text, imported three
 at a time: made 2.9 seconds after the import, with no text read while
 the camera stayed open; read in the review; and, when the PDF was shared
 at once, the export waited with its line of progress and gave a PDF of
-11 pages whose text `pdftotext` gave back. The screen of the languages
-was tried in English and in Spanish: the search, the names of the Chinese
-variants, a download asked for, shown, put in use and checked, another
-stopped half way with nothing left of it, one more that ended after the
+11 pages whose text `pdftotext` gave back. The panel of the text
+recognition was tried in English and in Spanish: the switch, whose state
+the line of the settings showed at once; the search, the names of the
+Chinese variants, a download asked for, shown, put in use and checked,
+another stopped half way with nothing left of it, one more that ended after the
 screen was left, a language taken out of use and then deleted, the last
 one in use that could not be taken out, and the text of the 14 pages read
 again after the change.

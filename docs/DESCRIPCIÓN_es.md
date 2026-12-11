@@ -54,7 +54,7 @@ modelo (`PageModel`), la búsqueda en una foto (`PageFinder`) y el análisis
 de cada cuadro de la cámara (`PageAnalyzer`).
 
 La app tiene seis pantallas: la cámara, la revisión, las páginas, el
-editor de esquinas, los ajustes y los idiomas. La revisión muestra las páginas una a
+editor de esquinas, los ajustes y el OCR. La revisión muestra las páginas una a
 una, con una tira de todas, el nombre del documento (que da nombre al
 PDF), las herramientas, «Reiniciar» y «Exportar». `ScannerViewModel` guarda el documento en curso y hace el
 trabajo pesado fuera del hilo principal, dos tareas a la vez como mucho

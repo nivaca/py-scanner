@@ -107,6 +107,9 @@
     <string name="recognise_text">Reconocer el texto</string>
     <string name="recognise_text_why">El PDF lleva el texto de la página, invisible, para buscarlo y copiarlo. Se hace en este teléfono, en segundo plano, con la cámara cerrada.</string>
     <string name="languages">Idiomas del texto</string>
+    <string name="text_recognition">Reconocimiento del texto</string>
+    <string name="recognition_on">Activado, con %1$s</string>
+    <string name="recognition_off">Desactivado: el PDF no tiene texto que buscar</string>
     <string name="languages_why">El texto se lee con los idiomas en uso. El inglés y el español vienen con la app; los demás se bajan de los datos de Tesseract en GitHub, y se comprueban antes de usarlos. Use solo los idiomas de sus documentos: cada uno de más hace la lectura un poco más lenta.</string>
     <string name="languages_in_use">En uso</string>
     <string name="languages_one">Al menos un idioma queda en uso.</string>

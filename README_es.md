@@ -28,7 +28,7 @@ Lo que hace
   modo para pizarras.
 - **Texto.** El reconocimiento del texto con Tesseract, en el teléfono. El
   inglés y el español vienen con la app; los otros 121 idiomas se eligen
-  en una pantalla propia, con su nombre en el idioma del teléfono, y se
+  en el panel del reconocimiento del texto, con su nombre en el idioma del teléfono, y se
   descargan cuando se piden; cada archivo se comprueba contra una suma
   conocida. El
   texto va en el PDF como una capa invisible, para buscarlo y copiarlo. Se

@@ -5,7 +5,7 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
 
 ## Sin publicar
 
-- Los idiomas del texto tienen su propia pantalla: arriba los que están en uso, luego los que ya están en el teléfono y al final los que se pueden bajar, con un buscador. Los ajustes solo dicen cuáles se usan.
+- El reconocimiento del texto tiene su propio panel: arriba el interruptor, luego los idiomas, primero los que están en uso, después los que ya están en el teléfono y al final los que se pueden bajar, con un buscador. Los ajustes dicen en una línea si está activado y con qué idiomas.
 - Los idiomas llevan su nombre en el idioma del teléfono, también las variantes (chino simplificado o tradicional, serbio en alfabeto latino, texto vertical…), en lugar de los códigos de Tesseract.
 - Una descarga pregunta antes, muestra su avance, se puede detener y sigue aunque se deje la pantalla; siempre queda al menos un idioma en uso.
 - El alemán en Fraktur ya no aparece dos veces: la segunda entrada era un enlace de 20 bytes, no unos datos, y no se podía bajar.

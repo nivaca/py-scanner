@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
                         is Screen.Review -> ScannerTheme(dark = true) { ReviewScreen(vm, screen.id) }
                         is Screen.Corners -> CornerEditor(vm, screen.id)
                         Screen.Settings -> SettingsScreen(vm)
-                        Screen.Languages -> LanguagesScreen(vm)
+                        Screen.Text -> TextScreen(vm)
                     }
                     // Los mensajes cortos, una vez
                     val message = vm.message

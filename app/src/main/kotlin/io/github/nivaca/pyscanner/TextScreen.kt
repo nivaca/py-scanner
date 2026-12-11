@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
- * Los idiomas del texto, en una pantalla propia: arriba los que se usan,
- * luego los que ya están en el teléfono y, al final, los que se pueden
- * bajar, con un buscador. Cada idioma con su nombre en el idioma del
- * teléfono, no con el código de Tesseract.
+ * El reconocimiento del texto, en una pantalla propia: arriba si se hace
+ * o no; debajo sus idiomas, primero los que se usan, luego los que ya
+ * están en el teléfono y, al final, los que se pueden bajar, con un
+ * buscador. Cada idioma con su nombre en el idioma del teléfono, no con el
+ * código de Tesseract.
  */
 package io.github.nivaca.pyscanner
 
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -34,6 +36,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -46,13 +49,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.text.Collator
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LanguagesScreen(vm: ScannerViewModel) {
+fun TextScreen(vm: ScannerViewModel) {
     val settings = vm.settings
     val ocr = vm.ocr
     val locale = LocalConfiguration.current.locales[0]
@@ -72,11 +76,21 @@ fun LanguagesScreen(vm: ScannerViewModel) {
         .filter { search.isBlank() || names.getValue(it.code).contains(search.trim(), ignoreCase = true) || it.code.startsWith(search.trim(), ignoreCase = true) }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(R.string.languages)) },
+        TopAppBar(title = { Text(stringResource(R.string.text_recognition)) },
             navigationIcon = { TextButton(onClick = leave) { IconLabel(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } })
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            // Si se reconoce el texto o no
             item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.recognise_text)) },
+                    supportingContent = { Text(stringResource(R.string.recognise_text_why)) },
+                    trailingContent = { Switch(settings.recognise, null) },
+                    modifier = Modifier.toggleable(settings.recognise, role = Role.Switch) { settings.recognise(it) },
+                )
+                HorizontalDivider()
+                Text(stringResource(R.string.languages), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
                 Text(stringResource(R.string.languages_why), style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }

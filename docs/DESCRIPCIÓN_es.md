@@ -49,9 +49,18 @@ el área, la convexidad, la distancia de sus ángulos al ángulo recto y el
 tamaño de la página enderezada; `Perspective` endereza la parte de la foto
 que encierra.
 
-Por ahora la app muestra la vista de la cámara, pide su permiso
-explicando para qué es y carga OpenCV. No usa internet ni hace copias de
-seguridad en la nube; FairScan sí las deja activas, y de ahí salió la
+La página la encuentra el modelo de segmentación de FairScan, que corre
+LiteRT; si el modelo no está seguro, mira también el método clásico de
+OpenCV (`ClassicDetector`), y `PageDetector` elige. Todo lo que rodea al
+modelo (su entrada, su salida, el paso del mapa de probabilidades a cuatro
+esquinas) está en `imageprocessing/`, con pruebas; en la app quedan solo la
+carga del modelo (`PageModel`) y el análisis de cada cuadro de la cámara
+(`PageAnalyzer`), que entrega el contorno en coordenadas de 0 a 1 de la
+zona visible para dibujarlo encima de la imagen.
+
+Por ahora la app muestra la vista de la cámara con el contorno de la
+página, pide el permiso explicando para qué es y carga OpenCV. No usa
+internet ni hace copias de seguridad en la nube; FairScan sí las deja activas, y de ahí salió la
 decisión de quitarlas.
 
 A diferencia de las demás apps del autor, que no usan AndroidX, esta lo
@@ -64,12 +73,26 @@ con la 37.2 y sigue apuntando a la 36, como las otras.
 
 Está escrita en Kotlin 2.4, con el Android Gradle Plugin 9.5 y Gradle 9.9.
 Las bibliotecas son OpenCV 4.12.0 (la que F-Droid ya compila en FairScan,
-según su receta en fdroiddata),
-Jetpack Compose 1.13 con Material 3, CameraX 1.6.2 y, en las pruebas,
-OpenCV 4.9 de OpenPnP y JUnit 4. Sin contar las licencias, la documentación
-y el envoltorio de Gradle, tiene 41 archivos propios y unas 3400 líneas:
-210 de Kotlin en la app, 170 en el tratamiento de imágenes, 250 en sus
-pruebas y 2220 en las herramientas de publicación y sus pruebas.
+según su receta en fdroiddata), LiteRT 1.4.1, Jetpack Compose 1.13 con
+Material 3, CameraX 1.6.2 y, en las pruebas, OpenCV 4.9 de OpenPnP, JUnit 4
+y AndroidX Test. Sin contar las licencias, la documentación y el envoltorio
+de Gradle, tiene 54 archivos propios y unas 4750 líneas: 470 de Kotlin en
+la app, 860 en el tratamiento de imágenes (320 de ellas, de FairScan), 600
+en sus pruebas y 2220 en las herramientas de publicación y sus pruebas.
+
+### Encontrar la página
+
+El modelo (DeepLabV3+ con MobileNetV2, 4,9 MB) lo entrenó y publicó bajo la
+GPL Pierre-Yves Nicolas, autor de FairScan. La compilación lo baja y
+comprueba su SHA-256. Su guion de entrenamiento muestra dos detalles: la
+entrada se normaliza con la media y la desviación de ImageNet, y la salida
+son logits, sin sigmoide. El paso del mapa a cuatro esquinas es
+`ContourOrientation.kt`, copiado de FairScan: parte el contorno en tramos
+de dirección estable, ajusta una recta a los cuatro más largos y toma sus
+cortes. El mapa se corta en 0,5, 0,7 y 0,9, y gana el contorno que mejor
+concuerda con todo el mapa; esa concordancia es la confianza. El contorno
+se muestra cuando lleva tres cuadros quieto, y luego sigue a medias los
+nuevos para no temblar.
 
 ### El orden de las esquinas
 
@@ -93,7 +116,7 @@ largo de cada par de lados opuestos, para no perder detalle, como
 OpenNoteScanner, que sigue la transformación de cuatro puntos difundida por
 el tutorial de PyImageSearch de Adrian Rosebrock; una
 estimación de las proporciones reales, con la distancia focal de la
-cámara, llegará con la detección.
+cámara, llegará más adelante.
 
 ### El tamaño del APK
 
@@ -101,7 +124,7 @@ La biblioteca de OpenCV es grande, y Android guarda las bibliotecas nativas
 sin comprimir: la primera compilación debug pesaba 142 MB, 56 de ellos del
 OpenCV para x86_64, que trae las rutinas IPP de Intel. El APK release lleva
 solo las compilaciones para ARM, las de los teléfonos, comprimidas, y pesa
-unos 20 MB; la versión debug añade x86_64 para el emulador. Sigue habiendo
+unos 20 MB (29 con el modelo y LiteRT); la versión debug añade x86_64 para el emulador. Sigue habiendo
 un solo APK para todos los teléfonos, como en las demás apps del autor.
 
 ### Compilaciones reproducibles
@@ -112,23 +135,36 @@ distinto; por eso la compilación los conserva siempre.
 
 ## Validación
 
-Hay 33 pruebas, que `tools/test.sh` corre en paralelo. Nueve son del
-tratamiento de imágenes, en la JVM: el orden de las esquinas dadas en sus
-24 permutaciones, el orden de un rectángulo girado de 0° a 85°, el orden
-fijo de una página a 45°, el área, la convexidad (también de un contorno
-hundido y de uno con las esquinas cruzadas) y los ángulos, el tamaño
-enderezado, el escalado, y tres del enderezado: una página blanca dibujada
-en perspectiva sobre una mesa gris, con una marca negra cerca de una
-esquina, sale blanca, del tamaño esperado y con la marca arriba a la
-izquierda y en ninguna otra esquina, también si sus esquinas se dan en otro
-orden. Tres son de los recursos de la app: cada texto en inglés tiene el
-suyo en español, con los mismos marcadores; no hay apóstrofos sin escapar;
-y las licencias están para ir en el APK. Las otras 21 son las de
-`tools/zenodo.py`.
+Hay 47 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+en un teléfono o el emulador. 23 son del tratamiento de imágenes, en la
+JVM: seis de la geometría (el orden de las esquinas en sus 24
+permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
+justos; el área, la convexidad, los ángulos, el tamaño enderezado y el
+escalado); tres del enderezado de una página dibujada en perspectiva, con
+una marca que debe salir arriba a la izquierda; seis de lo que rodea al
+modelo (la normalización y el orden de su entrada, el paso de logits a
+probabilidades, una página hallada con sus esquinas a menos de 3 puntos de
+256, también con un dedo sobre una esquina, y nada en un mapa vacío o en
+una mancha); cuatro del método clásico, sobre fotos dibujadas con texto,
+luz desigual y ruido (mesa oscura, mesa gris, página girada 40°, y nada de
+fiar en ruido puro); y cuatro de la elección y el suavizado. Tres son de
+los recursos de la app (los textos en los dos idiomas, los apóstrofos, las
+licencias) y 21 de `tools/zenodo.py`. La prueba en el dispositivo corre el
+modelo de verdad con LiteRT sobre una foto dibujada: en el emulador, las
+esquinas salieron a 1,2 píxeles de su sitio, con confianza 0,98, en 124 ms.
 
-La app se probó además en el emulador (Android 16, x86_64, con su cámara
-emulada): la petición del permiso, el diálogo de Android, la imagen de la
-cámara, OpenCV 4.12.0 cargado y los textos en español.
+La detección se midió también sobre fotos reales: las 180 de validación
+del conjunto de datos de FairScan, con el modelo corrido en Python y sus
+mapas pasados por el código en Kotlin. Con un solo corte se hallaron 175
+páginas y 157 bien (solapamiento con la página marcada a mano de 0,9 o
+más); con los tres cortes, 178 y 159, con un solapamiento medio de 0,945.
+El método clásico halló 65. Esas fotos no pueden usarse con fines
+comerciales y quedan fuera del proyecto.
+
+La app se probó además en el emulador (Android 16, x86_64): la petición del
+permiso, la imagen de la cámara, OpenCV 4.12.0 cargado, los textos en
+español y, en la habitación virtual de su cámara, sin página a la vista,
+ningún contorno, con unos 260 ms por cuadro.
 
 ## Plataforma
 

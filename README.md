@@ -8,9 +8,10 @@ text searchable, all on the phone, without sending anything anywhere.
 *Leer en español: [README_es.md](README_es.md).*
 
 **State:** the app is being made, and has no release yet. What exists now is
-the base on which the rest is built: the camera preview, OpenCV working
-inside the app, the geometry of a page's outline and its straightening,
-with their tests, and the tools to build, sign and publish it. The plan of
+the camera preview with the page's outline drawn over it, found by a small
+neural network on the phone (and by OpenCV's classic method when the
+network is not sure), the straightening of the page, with their tests, and
+the tools to build, sign and publish it. The plan of
 what comes next is below.
 
 
@@ -57,16 +58,22 @@ Building
 It needs a JDK (17 or newer) and the Android SDK with platform 37.2 (the
 newest AndroidX libraries ask to be compiled against it; the app still
 targets Android 16, API 36). There is no native code of its own: OpenCV
-comes ready-made from Maven Central. Write the path of the SDK in
+and LiteRT come ready-made from Maven Central. The build downloads the
+model that finds the page (FairScan's, 4.9 MB, from its releases on GitHub)
+and stops if its SHA-256 is not the expected one, so the first build needs
+the internet. Write the path of the SDK in
 `local.properties` (`sdk.dir=/home/me/Android/Sdk`), or set `ANDROID_HOME`.
-With a phone connected and USB debugging on, or an emulator running:
+With a phone connected and USB debugging on, or an emulator running
+(`installDebug` installs on every device connected):
 
     ./gradlew installDebug
     adb shell am start -n io.github.nivaca.pyscanner/.MainActivity
 
-The debug build also carries OpenCV for x86_64, so that it runs in the
-emulator; the release build carries only the two ARM versions, and is
-about 20 MB.
+The debug build also carries OpenCV and LiteRT for x86_64, so that it runs
+in the emulator; the release build carries only the two ARM versions, and
+is about 29 MB, 5 of them the model. `adb logcat -s PageAnalyzer` shows how
+long the analysis of a frame takes. One test runs the real model on the
+device: `./gradlew connectedDebugAndroidTest`.
 
 The code is in two parts. `app/` is the Android app (Kotlin, Jetpack
 Compose, CameraX). `imageprocessing/` is the treatment of images, in plain

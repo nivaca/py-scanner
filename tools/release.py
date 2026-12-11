@@ -335,10 +335,12 @@ The tag `{'v' + name}` is signed with the same key.
 
 **Licences:** py-scanner is free software, under the GNU General \
 Public License, version 3 or later (GPL-3.0-or-later). The APK also carries \
-OpenCV and the AndroidX libraries (Compose, CameraX), all under the Apache \
-License 2.0, and the Kotlin standard library (Apache-2.0). The full texts \
-are in `LICENSES/` and inside the APK; `docs/THIRD-PARTY.md` says what each \
-one is for, and what was learnt from other free scanners.
+FairScan's segmentation model, by Pierre-Yves Nicolas (GPL-3.0), which finds \
+the page, and a file of FairScan's code (GPL-3.0-or-later); OpenCV, LiteRT \
+and the AndroidX libraries (Compose, CameraX), all under the Apache License \
+2.0, and the Kotlin standard library (Apache-2.0). The full texts are in \
+`LICENSES/` and inside the APK; `docs/THIRD-PARTY.md` says what each one is \
+for, and what was learnt from other free scanners.
 '''
 
     # Pasos -------------------------------------------------------------

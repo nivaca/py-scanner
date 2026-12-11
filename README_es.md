@@ -8,10 +8,11 @@ buscable su texto, todo en el teléfono, sin mandar nada a ninguna parte.
 *Read in English: [README.md](README.md).*
 
 **Estado:** la app está en construcción y todavía no tiene ninguna versión
-publicada. Lo que hay ahora es la base sobre la que se levanta lo demás: la
-vista de la cámara, OpenCV funcionando dentro de la app, la geometría del
-contorno de una página y su enderezado, con sus pruebas, y las
-herramientas para compilarla, firmarla y publicarla. Más abajo va el plan
+publicada. Lo que hay ahora es la vista de la cámara con el contorno de la
+página dibujado encima, que encuentra una pequeña red neuronal en el
+teléfono (y el método clásico de OpenCV cuando la red no está segura), el
+enderezado de la página, con sus pruebas, y las herramientas para
+compilarla, firmarla y publicarla. Más abajo va el plan
 de lo que sigue.
 
 
@@ -59,17 +60,23 @@ Compilación
 Necesita un JDK (17 o más nuevo) y el SDK de Android con la plataforma 37.2
 (las bibliotecas de AndroidX más nuevas piden compilar con ella; la app
 sigue apuntando a Android 16, la API 36). No tiene código nativo propio:
-OpenCV viene ya compilado de Maven Central. Escriba la ruta del SDK en
+OpenCV y LiteRT vienen ya compilados de Maven Central. La compilación baja
+el modelo que encuentra la página (el de FairScan, 4,9 MB, de sus versiones
+en GitHub) y se detiene si su SHA-256 no es el esperado, así que la primera
+compilación necesita internet. Escriba la ruta del SDK en
 `local.properties` (`sdk.dir=/home/yo/Android/Sdk`), o defina
 `ANDROID_HOME`. Con un teléfono conectado y la depuración USB activa, o con
-un emulador en marcha:
+un emulador en marcha (`installDebug` instala en todos los dispositivos
+conectados):
 
     ./gradlew installDebug
     adb shell am start -n io.github.nivaca.pyscanner/.MainActivity
 
-La versión debug lleva también el OpenCV para x86_64, para que funcione en
-el emulador; la versión release lleva solo las dos de ARM, y pesa unos
-20 MB.
+La versión debug lleva también OpenCV y LiteRT para x86_64, para que
+funcione en el emulador; la versión release lleva solo las dos de ARM, y
+pesa unos 29 MB, 5 de ellos del modelo. `adb logcat -s PageAnalyzer`
+muestra cuánto tarda el análisis de cada cuadro. Una prueba corre el modelo
+de verdad en el dispositivo: `./gradlew connectedDebugAndroidTest`.
 
 El código está en dos partes. `app/` es la app de Android (Kotlin, Jetpack
 Compose, CameraX). `imageprocessing/` es el tratamiento de las imágenes, en

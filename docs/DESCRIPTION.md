@@ -7,7 +7,7 @@ up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
 from py-tagger. It is still being made, and the current one is 1.0. Here I
-explain how it was made, in two stages so far.
+explain how it was made, in three stages so far.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries OpenCV, the AndroidX libraries (Jetpack Compose,
@@ -148,22 +148,101 @@ The release key is new, as for each of my apps: RSA of 4096 bits, valid for
 100 years, outside git. The OpenPGP key is the one of all my programs.
 
 
+3. Finding the page
+-------------------
+
+The page is found by FairScan's model, as I had decided after the study.
+It is a small network (DeepLabV3+ with MobileNetV2, 4.9 MB once quantised)
+that its author, Pierre-Yves Nicolas, trained on a dataset of photos of
+documents made for FairScan, and published under the GPL 3. It takes the camera's image
+reduced to 256 × 256 and says, for each point, how likely it is to be
+paper. LiteRT runs it on the phone, on two threads. I did not want a
+binary of 5 MB in git, so the build downloads it, as FairScan's build does
+and F-Droid accepts, but it checks its SHA-256 first: a changed file stops
+the build.
+
+Two details of the model are not written anywhere but in its training
+script, and I read them there. Its input is normalised with the mean and
+deviation of ImageNet (the default of the library used for training), and
+its output has no sigmoid: the values are logits, from about −20 to 20.
+Before writing the Kotlin I ran the model in Python on drawn photos, with
+both normalisations, to be sure of this.
+
+From the map of probabilities to the four corners there is the hard part.
+For it I copied one file of FairScan, `ContourOrientation.kt`, with its
+copyright and licence at its head. It does not look for corners: it cuts
+the outline of the paper into stretches of steady direction, fits a
+straight line to each of the four longest, and takes the corners where the
+lines meet. A rounded or folded corner, or a thumb over it, does not spoil
+the result. The rest is my own: the map is cut at three levels (0.5, 0.7
+and 0.9; FairScan also tries several), the region is cleaned, and of the
+quads found, the one that best agrees with the whole map wins. That
+agreement is also the confidence of the detection.
+
+To know whether this worked on real photos and not only on drawn ones, I
+took the 180 photos of validation of FairScan's dataset, ran the model on
+them in Python, and passed its maps through the Kotlin code, comparing the
+outline with the page drawn by hand. With one level, 175 pages were found
+and 157 well (an overlap of 0.9 or more); with three levels, 178 and 159,
+with a mean overlap of 0.945. A quad fitted to the hand-drawn masks
+themselves reaches 0.98 in all of them, so what is lost comes from the
+model's map, not from the fitting. The photos are under a licence that
+does not allow commercial use, so they stay out of the project; the tests
+use drawn photos.
+
+When the model is not sure (below 0.85), the classic method of OpenCV
+looks too: edges by Canny, with thresholds taken from the image's median,
+and the border of the bright region by Otsu's threshold, then outlines of
+four sides with angles near right ones, as OSS Document Scanner and the
+others do. It is much weaker. On the same photos it found 65 pages of 180,
+and its confidence never goes above 0.8, since it cannot tell a page from
+a book or a screen. It is there for a phone where the model cannot run.
+
+The outline is drawn over the camera's image only after it has stayed in
+place for three frames, as FairScan does, and then it follows the new
+position half way each frame, so it does not shake. For the outline to
+fall on the right place, the preview and the analysis share the same
+visible area (a viewport of CameraX), and the camera is opened only after
+the view has its size.
+
+I checked all this in the emulator. Its virtual camera shows a room, and a
+picture of a page could not be brought in front of it without a window, so
+a test runs on the device itself: it loads the real model through LiteRT,
+gives it a drawn photo, and checks the corners. They came out 1.2 pixels
+from their place, with a confidence of 0.98, in 124 ms on the emulator.
+In the room, with no page in view, the app draws nothing, and analyses a
+frame in about 260 ms. The APK grew from 20 to 29 MB: the model, and LiteRT
+for the two ARM processors.
+
+
 Testing
 -------
 
-There are 33 tests, and `tools/test.sh` runs them in parallel. Nine test
-the treatment of images on the JVM: the order of the corners given in each
+There are 47 tests that `tools/test.sh` runs in parallel, and one more
+that runs on a phone or the emulator. 23 test the treatment of images on
+the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
 85° in steps of 5°, the fixed order of a page at exactly 45°, the area,
-convexity (also of a dented outline and of one with crossed corners) and
-angles, the straightened size, the scaling of an outline, and three of the
-straightening itself: a white page drawn in perspective on a grey table,
-with a black mark near one corner, comes out white, at the expected size,
-with the mark in its top-left corner and in no other, also when its corners
-are given in another order. Three test the app's resources: every text in
-English has its Spanish one, with the same placeholders, no bare
-apostrophes, and the licences are there to go into the APK. The other 21
-are those of `tools/zenodo.py`, copied with it.
+convexity and angles, the straightened size, and the scaling of an
+outline. Three are of the straightening: a white page drawn in perspective
+on a grey table, with a black mark near one corner, comes out white, at the
+expected size, with the mark in its top-left corner and in no other, also
+when its corners are given in another order. Six are of what surrounds the
+model: its input normalised as in the training and in the right order of
+rows and channels, the logits turned into probabilities, a page found with
+its corners within 3 points of 256 and a confidence above 0.95, a page
+found also with a thumb over one corner, and nothing found in an empty map
+or a small speck. Four are of the classic method, on drawn photos with
+text, uneven light and noise: a page on a dark table, on a grey one, and
+turned by 40°, found within 1 % of the diagonal, and nothing trusted in
+pure noise. Four are of the choice and the smoothing: a sure model skips
+the classic method, an unsure one loses to a better classic outline, the
+outline appears only when steady and then follows half way, and a jump or
+a loss hides it. Three test the app's resources: every text in English has
+its Spanish one, with the same placeholders, no bare apostrophes, and the
+licences are there to go into the APK. The other 21 are those of
+`tools/zenodo.py`, copied with it. The test on the device runs the real
+model, as told in stage 3.
 
 The app was also tried in the emulator (Android 16, x86_64, with its
 emulated camera): the request of the permission, Android's dialog, the
@@ -173,7 +252,8 @@ not, and retried for some seconds before opening the back one; a phone has
 both.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 41 files of its own (code, resources, icons, build files,
-the store texts, tests and tools) with about 3,400 lines: 210 of Kotlin in
-the app, 170 in the treatment of images, 250 in their tests, and 2,220 in
-the tools and their tests.
+py-scanner has 54 files of its own (code, resources, icons, build files,
+the store texts, tests and tools) with about 4,750 lines: 470 of Kotlin in
+the app, 860 in the treatment of images (320 of them FairScan's
+`ContourOrientation.kt`), 600 in their tests, and 2,220 in the tools and
+their tests.

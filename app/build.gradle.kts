@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import java.net.URI
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -12,6 +14,41 @@ plugins {
 val keystoreFile = rootProject.file("keystore.properties")
 val keystore = Properties().apply {
     if (keystoreFile.isFile) keystoreFile.inputStream().use { load(it) }
+}
+
+// El modelo que encuentra la página: el de FairScan (GPL-3.0-or-later, de
+// Pierre-Yves Nicolas, autor de FairScan), que se baja al
+// compilar, como hace FairScan y acepta F-Droid, en lugar de guardar en git
+// un binario de 5 MB. A diferencia de FairScan, aquí se comprueba su suma
+// SHA-256: el APK lleva siempre el mismo modelo.
+abstract class DownloadModel : DefaultTask() {
+    @get:org.gradle.api.tasks.Input abstract val url: Property<String>
+    @get:org.gradle.api.tasks.Input abstract val sha256: Property<String>
+    @get:org.gradle.api.tasks.OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+    @org.gradle.api.tasks.TaskAction
+    fun download() {
+        val file = outputDirectory.file("page-model.tflite").get().asFile
+        fun sum(f: File) = MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+        // Already there and right: nothing to do (also offline)
+        if (file.isFile && sum(file) == sha256.get()) return
+        file.parentFile.mkdirs()
+        val part = File(file.path + ".part")
+        URI(url.get()).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+        val got = sum(part)
+        if (got != sha256.get()) {
+            part.delete()
+            throw GradleException("The model's SHA-256 is $got, not ${sha256.get()}")
+        }
+        part.renameTo(file)
+    }
+}
+
+val downloadModel = tasks.register<DownloadModel>("downloadModel") {
+    // fairscan-segmentation-model 1.2.0: DeepLabV3+ con MobileNetV2, 256 × 256
+    url = "https://github.com/pynicolas/fairscan-segmentation-model/releases/download/v1.2.0/fairscan-segmentation-model.tflite"
+    sha256 = "96e14d7e610dd0c27b768b228fbc553b4ec119ebe68f3a3594029a25400691d2"
+    outputDirectory = layout.buildDirectory.dir("model")
 }
 
 android {
@@ -28,6 +65,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        // Instrumented tests (app/src/androidTest), run with connectedDebugAndroidTest
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Solo los procesadores ARM de los teléfonos. OpenCV trae también
         // x86 y x86_64, con las rutinas IPP de Intel (56 MB solo la de
@@ -78,6 +117,11 @@ android {
 
     // Native libraries compressed inside the APK (Android unpacks them on
     // installing): the download is about half as big.
+    // LiteRT maps the model straight from the APK, so it must not be compressed
+    androidResources {
+        noCompress += "tflite"
+    }
+
     packaging {
         jniLibs.useLegacyPackaging = true
         // Nunca se quitan los símbolos de las bibliotecas nativas: Gradle
@@ -112,7 +156,13 @@ dependencies {
     // :imageprocessing is compiled against
     implementation(libs.opencv.android)
 
+    // Runs the model that finds the page
+    implementation(libs.litert)
+
     testImplementation(libs.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
 
 // Los textos de las licencias (LICENSES/) van también dentro del APK, como sus assets: la GPL y la licencia
@@ -120,6 +170,8 @@ dependencies {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addStaticSourceDirectory(rootProject.file("LICENSES").path)
+        // y el modelo, bajado y comprobado antes
+        variant.sources.assets?.addGeneratedSourceDirectory(downloadModel, DownloadModel::outputDirectory)
     }
 }
 

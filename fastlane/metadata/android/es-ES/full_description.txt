@@ -1,4 +1,4 @@
-<p>py-scanner convierte papel en archivos PDF con la cámara del teléfono. Está en construcción, pero ya hace todo el recorrido, de la foto a un PDF con el texto buscable.</p>
+<p>py-scanner convierte papel en archivos PDF con la cámara del teléfono. Hace todo el recorrido, de la foto a un PDF con el texto buscable, sin cuenta y sin mandar nada a ninguna parte.</p>
 
 <p>Lo que hace:</p>
 <ul>

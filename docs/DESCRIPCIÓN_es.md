@@ -5,8 +5,8 @@
 py-scanner es una app de Android que convierte papel en archivos PDF con la
 cámara del teléfono: encuentra la página en la foto, la endereza, la limpia
 y vuelve buscable su texto, todo en el teléfono. La empezó Nicolas Vaughan
-en diciembre de 2026; está en construcción y aún no tiene versiones
-publicadas, aunque ya hace todo el recorrido: de la foto al PDF con texto.
+en diciembre de 2026, y su primera versión, la 1.0, salió el 11 de
+diciembre; hace todo el recorrido, de la foto al PDF con texto.
 
 Los requisitos se escribieron antes que el código, en cuatro grupos. La
 captura: el contorno de la página en vivo sobre la imagen de la cámara, la
@@ -235,10 +235,11 @@ concede sin preguntar.
 ## Ambiente
 
 Fue desarrollado en Fedora 45, con el JDK 25, el SDK de Android (plataforma
-37.2, build-tools 36.1) y el emulador de Android 16. El código estará en
-GitHub (<https://github.com/nivaca/py-scanner>), y las versiones, cuando
-las haya, en sus versiones de GitHub, en el repositorio de F-Droid del autor
-(`https://nivaca.codeberg.page/fdroid/repo`) y en Zenodo.
+37.2, build-tools 36.1) y el emulador de Android 16. El código está en
+GitHub (<https://github.com/nivaca/py-scanner>), y las versiones en sus
+versiones de GitHub, en el repositorio de F-Droid del autor
+(`https://nivaca.codeberg.page/fdroid/repo`) y en Zenodo (DOI de concepto
+10.5281/zenodo.25104482, que lleva siempre a la versión más nueva).
 
 Se compila con `./gradlew assembleDebug` y se instala con
 `./gradlew installDebug`, que instala en todos los dispositivos conectados

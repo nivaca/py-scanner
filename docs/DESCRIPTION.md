@@ -6,8 +6,8 @@ phone's camera: it finds the page in the picture, straightens it, cleans it
 up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
-from py-tagger. It is still being made, and the current one is 1.0. Here I
-explain how it was made, in twelve stages so far.
+from py-tagger. Its first version came out on 11 December 2026, and the
+current one is 1.0. Here I explain how it was made, in thirteen stages.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -583,6 +583,26 @@ PDF never written. It now lives with the screen. And with the phone
 turned sideways the page was left as a thin band between the bars; there
 the tools and the buttons now go into a column beside it, and the strip
 is left out.
+
+
+13. The first release
+---------------------
+
+The first release, 1.0, came out on 11 December 2026. The project got its
+repository on GitHub, where the release carries the APK, `SHA256SUMS`,
+their signatures and the public key, each signature checked first with
+only that key; py-scanner became the ninth app of my F-Droid repository,
+with its key and the SHA-256 of its Android certificate; and the source of
+the tag went to Zenodo, whose concept DOI, 10.5281/zenodo.25104482, leads always
+to the newest version. The changelog, which had grown as a diary of the
+work, was rewritten as the notes of a first version, with the first point
+short enough to lead the notes of the stores, which may not pass 500
+characters.
+
+One thing slipped through. The README still said that the app had no
+release, and Zenodo takes the README of the tag as the description of the
+deposit; the README was mended at once, and the record's description with
+it.
 
 
 Testing

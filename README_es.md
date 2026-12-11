@@ -7,9 +7,8 @@ buscable su texto, todo en el teléfono, sin mandar nada a ninguna parte.
 
 *Read in English: [README.md](README.md).*
 
-**Estado:** la app está en construcción y todavía no tiene ninguna versión
-publicada, pero ya hace todo el recorrido, de la foto a un PDF con el texto
-buscable. Más abajo se dice lo que hace.
+**Estado:** la primera versión, la 1.0, salió el 11 de diciembre de 2026.
+Más abajo se dice lo que hace.
 
 
 Lo que hace
@@ -55,12 +54,14 @@ para esas páginas es mejor el gris, o el original.
 Instalación
 -----------
 
-Necesitará Android 10 o más nuevo y un teléfono con procesador ARM (como
+Necesita Android 10 o más nuevo y un teléfono con procesador ARM (como
 casi todos). Usa la cámara, e internet solo para descargar los datos de un
-idioma para el reconocimiento de texto, cuando se pida. Cuando haya una
-versión, su APK firmado estará en las
-[versiones de GitHub](https://github.com/nivaca/py-scanner/releases) y en
-mi repositorio de F-Droid (`https://nivaca.codeberg.page/fdroid/repo`).
+idioma para el reconocimiento de texto, cuando se pida. El APK firmado está
+en las [versiones de GitHub](https://github.com/nivaca/py-scanner/releases)
+y en mi repositorio de F-Droid (`https://nivaca.codeberg.page/fdroid/repo`);
+el código de cada versión, firmado, está también en Zenodo:
+[10.5281/zenodo.25104482](https://doi.org/10.5281/zenodo.25104482) (este DOI lleva siempre a la versión más
+nueva).
 
 
 Compilación
@@ -162,8 +163,8 @@ no coincidiría con la publicada.
 F-Droid
 -------
 
-La descripción, el icono y, más adelante, las capturas y las notas de cada
-versión para F-Droid están en `fastlane/metadata/android/` (en inglés y en
+La descripción, el icono, las notas de cada versión y, más adelante, las
+capturas para F-Droid están en `fastlane/metadata/android/` (en inglés y en
 español). La receta de compilación para el repositorio de F-Droid es
 `fdroid/io.github.nivaca.pyscanner.yml`: compila la etiqueta `vVERSIÓN`
 desde la carpeta `app` y encuentra las versiones nuevas por sus etiquetas.

@@ -7,8 +7,7 @@ text searchable, all on the phone, without sending anything anywhere.
 
 *Leer en español: [README_es.md](README_es.md).*
 
-**State:** the app is being made, and has no release yet, but it already
-goes the whole way, from the photo to a PDF with searchable text. What it
+**State:** the first version, 1.0, came out on 11 December 2026. What it
 does is below.
 
 
@@ -54,12 +53,14 @@ or the original, is better for such pages.
 Installing
 ----------
 
-It will need Android 10 or later, and a phone with an ARM processor (as
+It needs Android 10 or later, and a phone with an ARM processor (as
 nearly all are). It uses the camera, and the internet only to download the
-data of a language for text recognition, when asked. When there is a
-release, its signed APK will be in the
-[releases on GitHub](https://github.com/nivaca/py-scanner/releases) and in
-my F-Droid repository (`https://nivaca.codeberg.page/fdroid/repo`).
+data of a language for text recognition, when asked. The signed APK is in
+the [releases on GitHub](https://github.com/nivaca/py-scanner/releases)
+and in my F-Droid repository (`https://nivaca.codeberg.page/fdroid/repo`);
+the source of each version, signed, is also on Zenodo:
+[10.5281/zenodo.25104482](https://doi.org/10.5281/zenodo.25104482) (this DOI always leads to the newest
+version).
 
 
 Building
@@ -159,8 +160,8 @@ match the published one.
 F-Droid
 -------
 
-The description, the icon and, later, the screenshots and the notes of
-each version for F-Droid are in `fastlane/metadata/android/` (in English
+The description, the icon, the notes of each version and, later, the
+screenshots for F-Droid are in `fastlane/metadata/android/` (in English
 and Spanish). The build recipe for F-Droid's own repository is
 `fdroid/io.github.nivaca.pyscanner.yml`: it builds the tag `vVERSION` from
 the folder `app`, and finds new versions by their tags.

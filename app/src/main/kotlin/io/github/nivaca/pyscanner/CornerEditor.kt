@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -142,15 +146,15 @@ fun CornerEditor(vm: ScannerViewModel, id: String) {
         }
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = done) { Text(stringResource(R.string.cancel), color = Color.White) }
+            TextButton(onClick = done) { IconLabel(Icons.Filled.Close, stringResource(R.string.cancel), Color.White) }
             TextButton(onClick = { corners = ScannerViewModel.whole(page.photoWidth, page.photoHeight).corners }) {
-                Text(stringResource(R.string.whole_photo), color = Color.White)
+                IconLabel(Icons.Filled.CropFree, stringResource(R.string.whole_photo), Color.White)
             }
             val quad = Quad.of(corners)
             Button(enabled = quad.isConvex, onClick = {
                 vm.setCorners(id, quad)
                 done()
-            }) { Text(stringResource(R.string.apply)) }
+            }) { IconLabel(Icons.Filled.Check, stringResource(R.string.apply)) }
         }
     }
 }

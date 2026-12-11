@@ -14,6 +14,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
@@ -39,12 +41,31 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.VerticalAlignBottom
+import androidx.compose.material.icons.filled.VerticalAlignTop
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Flip
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -87,6 +108,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
@@ -125,63 +147,73 @@ fun PagesScreen(vm: ScannerViewModel) {
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         if (selecting) TopAppBar(
             title = { Text(pluralStringResource(R.plurals.selected_title, selected.size, selected.size)) },
-            navigationIcon = { TextButton(onClick = { vm.selected = emptySet() }) { Text(stringResource(R.string.cancel)) } },
+            navigationIcon = { TextButton(onClick = { vm.selected = emptySet() }) { IconLabel(Icons.Filled.Close, stringResource(R.string.cancel)) } },
             actions = {
-                TextButton(onClick = { stay(); vm.delete(selected) }) { Text(stringResource(R.string.delete)) }
+                TextButton(onClick = { stay(); vm.delete(selected) }) { IconLabel(Icons.Outlined.Delete, stringResource(R.string.delete)) }
                 Box {
                     MoreButton { moreMenu = true }
                     DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.select_all)) }, onClick = {
+                        MenuItem(Icons.Filled.SelectAll, stringResource(R.string.select_all)) {
                             moreMenu = false; vm.selectAll()
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.move_to_start)) }, onClick = {
+                        }
+                        MenuItem(Icons.Filled.VerticalAlignTop, stringResource(R.string.move_to_start)) {
                             moreMenu = false; stay(); vm.selectedToStart()
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.move_to_end)) }, onClick = {
+                        }
+                        MenuItem(Icons.Filled.VerticalAlignBottom, stringResource(R.string.move_to_end)) {
                             moreMenu = false; stay(); vm.selectedToEnd()
-                        })
+                        }
                     }
                 }
             },
         ) else TopAppBar(
-            title = { Text(pluralStringResource(R.plurals.pages_title, vm.pages.size, vm.pages.size)) },
-            navigationIcon = { TextButton(onClick = { vm.screen = Screen.Camera }) { Text(stringResource(R.string.add_pages)) } },
+            // Una línea siempre: con botones anchos, la letra se achica un poco
+            title = {
+                BasicText(pluralStringResource(R.plurals.pages_title, vm.pages.size, vm.pages.size), maxLines = 1,
+                    style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize))
+            },
+            navigationIcon = {
+                TextButton(onClick = { vm.screen = Screen.Camera }, contentPadding = Tight) { IconLabel(Icons.Filled.Add, stringResource(R.string.add_pages)) }
+            },
             actions = {
                 // El orden de todo el documento
                 Box {
-                    TextButton(enabled = vm.pages.isNotEmpty(), onClick = { orderMenu = true }) { Text(stringResource(R.string.order)) }
+                    TextButton(enabled = vm.pages.isNotEmpty(), onClick = { orderMenu = true }, contentPadding = Tight) {
+                        IconLabel(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.order))
+                    }
                     DropdownMenu(expanded = orderMenu, onDismissRequest = { orderMenu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.select_pages)) }, onClick = {
+                        MenuItem(Icons.Outlined.Checklist, stringResource(R.string.select_pages)) {
                             orderMenu = false; vm.selected = setOfNotNull(vm.pages.firstOrNull()?.id)
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.reverse_order)) }, enabled = vm.pages.size > 1, onClick = {
+                        }
+                        MenuItem(Icons.Filled.SwapVert, stringResource(R.string.reverse_order), enabled = vm.pages.size > 1) {
                             orderMenu = false; stay(); vm.reverse()
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.by_date)) }, enabled = vm.pages.size > 1, onClick = {
+                        }
+                        MenuItem(Icons.Outlined.CalendarMonth, stringResource(R.string.by_date), enabled = vm.pages.size > 1) {
                             orderMenu = false; stay(); vm.sortByDate()
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.fronts_backs)) }, enabled = vm.pages.size > 2, onClick = {
+                        }
+                        MenuItem(Icons.Outlined.Flip, stringResource(R.string.fronts_backs), enabled = vm.pages.size > 2) {
                             orderMenu = false; askBacks = true
-                        })
+                        }
                     }
                 }
                 Box {
-                    Button(enabled = vm.pages.isNotEmpty() && !vm.exporting, onClick = { menu = true }) {
-                        Text(stringResource(R.string.export))
+                    Button(enabled = vm.pages.isNotEmpty() && !vm.exporting, onClick = { menu = true },
+                        contentPadding = PaddingValues(horizontal = 14.dp)) {
+                        IconLabel(Icons.Outlined.IosShare, stringResource(R.string.export))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.save_pdf)) }, onClick = {
+                        MenuItem(Icons.Outlined.PictureAsPdf, stringResource(R.string.save_pdf)) {
                             menu = false; savePdf()
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.share_pdf)) }, onClick = {
+                        }
+                        MenuItem(Icons.Filled.Share, stringResource(R.string.share_pdf)) {
                             menu = false; vm.export { sharePdf(context, vm) }
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.share_images)) }, onClick = {
+                        }
+                        MenuItem(Icons.Outlined.Image, stringResource(R.string.share_images)) {
                             menu = false; vm.export { shareImages(context, vm) }
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.new_document)) }, onClick = {
+                        }
+                        MenuItem(Icons.AutoMirrored.Outlined.NoteAdd, stringResource(R.string.new_document)) {
                             menu = false; confirmClear = true
-                        })
+                        }
                     }
                 }
             },
@@ -221,13 +253,13 @@ fun UndoBar(vm: ScannerViewModel, snackbar: SnackbarHostState, before: () -> Uni
     DisposableEffect(Unit) { onDispose { vm.keep() } }
 }
 
+// Botones de la barra con menos margen, para que quepa el título
+private val Tight = PaddingValues(horizontal = 8.dp)
+
 // Three dots, for the menu of what else can be done
 @Composable
-private fun MoreButton(onClick: () -> Unit) {
-    val more = stringResource(R.string.more)
-    TextButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = more }) {
-        Text("⋮", style = MaterialTheme.typography.titleLarge)
-    }
+private fun MoreButton(onClick: () -> Unit) = IconButton(onClick = onClick) {
+    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
 }
 
 /**

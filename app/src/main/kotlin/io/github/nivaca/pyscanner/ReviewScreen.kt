@@ -42,9 +42,14 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.outlined.AddAPhoto
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +57,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -171,30 +177,35 @@ fun ReviewScreen(vm: ScannerViewModel, id: String) {
                 OutlinedButton(
                     onClick = { vm.screen = Screen.Camera }, modifier = Modifier.weight(1f).height(48.dp),
                     border = BorderStroke(1.5.dp, Color.White),
-                ) { Text(stringResource(R.string.keep_scanning), color = Color.White, maxLines = 1) }
+                    // Menos margen: el texto en español es largo
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                ) { IconLabel(Icons.Outlined.AddAPhoto, stringResource(R.string.keep_scanning), Color.White) }
                 Row(
                     Modifier.weight(1f).height(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val on = MaterialTheme.colorScheme.onPrimary
-                    Box(Modifier.weight(1f).fillMaxHeight().clickable(enabled = !vm.exporting, role = Role.Button) { savePdf() },
-                        contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.save_pdf_short), color = on, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Row(Modifier.weight(1f).fillMaxHeight().clickable(enabled = !vm.exporting, role = Role.Button) { savePdf() }
+                        .padding(start = 8.dp, end = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        // El mismo tipo de letra que un botón de Material
+                        ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+                            IconLabel(Icons.Outlined.PictureAsPdf, stringResource(R.string.save_pdf_short), on)
+                        }
                     }
                     Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 12.dp).background(on.copy(alpha = 0.5f)))
-                    Box(Modifier.width(48.dp).fillMaxHeight().clickable(enabled = !vm.exporting, role = Role.Button) { menu = true },
+                    Box(Modifier.width(40.dp).fillMaxHeight().clickable(enabled = !vm.exporting, role = Role.Button) { menu = true },
                         contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.more), tint = on)
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.share_pdf)) }, onClick = {
+                            MenuItem(Icons.Filled.Share, stringResource(R.string.share_pdf)) {
                                 menu = false; vm.export { sharePdf(context, vm) }
-                            })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.share_images)) }, onClick = {
+                            }
+                            MenuItem(Icons.Outlined.Image, stringResource(R.string.share_images)) {
                                 menu = false; vm.export { shareImages(context, vm) }
-                            })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.new_document)) }, onClick = {
+                            }
+                            MenuItem(Icons.AutoMirrored.Outlined.NoteAdd, stringResource(R.string.new_document)) {
                                 menu = false; confirmClear = true
-                            })
+                            }
                         }
                     }
                 }
@@ -261,7 +272,7 @@ private fun Filters(vm: ScannerViewModel, page: Page) {
             FilterChip(selected = page.filter == f, onClick = { vm.setFilter(page.id, f) }, label = { Text(stringResource(filterName(f))) })
         }
         TextButton(enabled = vm.pages.any { it.filter != page.filter }, onClick = { vm.setFilterAll(page.filter) }) {
-            Text(stringResource(R.string.apply_all))
+            IconLabel(Icons.Filled.DoneAll, stringResource(R.string.apply_all))
         }
     }
 }

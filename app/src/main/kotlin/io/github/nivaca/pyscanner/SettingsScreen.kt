@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -63,7 +66,7 @@ fun SettingsScreen(vm: ScannerViewModel) {
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.settings)) },
-            navigationIcon = { TextButton(onClick = leave) { Text(stringResource(R.string.back)) } })
+            navigationIcon = { TextButton(onClick = leave) { IconLabel(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } })
     }) { padding ->
         val languages = ocr.available.sortedBy { name(it.code) }
             .filter { search.isBlank() || name(it.code).contains(search, ignoreCase = true) || it.code.contains(search, ignoreCase = true) }
@@ -125,7 +128,7 @@ fun SettingsScreen(vm: ScannerViewModel) {
                     if (installed && lang.code !in Ocr.BUNDLED) {
                         TextButton(onClick = {
                             ocr.remove(lang.code); settings.languages(settings.languages - lang.code); changed = true
-                        }) { Text(stringResource(R.string.delete)) }
+                        }) { IconLabel(Icons.Outlined.Delete, stringResource(R.string.delete)) }
                     }
                 }
             }

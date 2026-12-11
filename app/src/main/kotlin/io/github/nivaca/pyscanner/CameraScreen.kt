@@ -54,6 +54,13 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoMode
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -202,7 +209,7 @@ fun CameraScreen(vm: ScannerViewModel) {
 
 @Composable
 private fun CancelButton(onClick: () -> Unit) = TextButton(onClick = onClick) {
-    Text(stringResource(R.string.cancel), color = Color.White)
+    IconLabel(Icons.Filled.Close, stringResource(R.string.cancel), Color.White)
 }
 
 // Which page the next photo replaces
@@ -230,13 +237,14 @@ private fun AutoChip(vm: ScannerViewModel, modifier: Modifier = Modifier) = Filt
     selected = vm.settings.autoCapture,
     onClick = { vm.settings.autoCapture(!vm.settings.autoCapture) },
     label = { Text(stringResource(R.string.auto_capture)) },
-    colors = FilterChipDefaults.filterChipColors(labelColor = Color.White),
+    leadingIcon = { Icon(Icons.Filled.AutoMode, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+    colors = FilterChipDefaults.filterChipColors(labelColor = Color.White, iconColor = Color.White),
     modifier = modifier,
 )
 
 @Composable
 private fun SettingsButton(vm: ScannerViewModel) = TextButton(onClick = { vm.screen = Screen.Settings }) {
-    Text(stringResource(R.string.settings), color = Color.White)
+    IconLabel(Icons.Outlined.Settings, stringResource(R.string.settings), Color.White)
 }
 
 // La galería, con un borde para que se vea también sobre la imagen clara
@@ -246,7 +254,7 @@ private fun ImportButton(onClick: () -> Unit) = OutlinedButton(
     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
     colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Black.copy(alpha = 0.35f)),
 ) {
-    Text(stringResource(R.string.import_photos), color = Color.White)
+    IconLabel(Icons.Outlined.PhotoLibrary, stringResource(R.string.import_photos), Color.White)
 }
 
 /** The last page, with how many there are; it leads to the pages. */
@@ -290,9 +298,9 @@ private fun Permission(refused: Boolean, onAsk: () -> Unit, modifier: Modifier) 
             Button(onClick = {
                 context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", context.packageName, null)))
-            }) { Text(stringResource(R.string.open_settings)) }
+            }) { IconLabel(Icons.Outlined.Settings, stringResource(R.string.open_settings)) }
         } else {
-            Button(onClick = onAsk) { Text(stringResource(R.string.allow_camera)) }
+            Button(onClick = onAsk) { IconLabel(Icons.Outlined.PhotoCamera, stringResource(R.string.allow_camera)) }
         }
     }
 }

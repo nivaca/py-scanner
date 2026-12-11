@@ -493,7 +493,10 @@ start of a new document.
 
 The icons are those of Material Design, from the library of extended
 icons of Compose, under the Apache License 2.0; R8 keeps in the APK only
-the few that are used. With this screen two old faults of the dark
+the few that are used. The other buttons of the app got their icons too,
+before their words, and so did the entries of the menus; in Spanish, whose
+words are longer, the title of the grid would then have taken two lines,
+so it now shrinks a little instead. With this screen two old faults of the dark
 screens came to light, since the clock and the icons of the system bar
 were drawn dark over them. Now the camera, the review and the corner
 editor ask for them in light colours.

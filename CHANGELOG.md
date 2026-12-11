@@ -33,5 +33,6 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
 - A review of the scan: the pages one by one, slid with the finger, with
   tools to retake, crop, rotate, filter, reorder and delete, the name of
   the document (which the PDF takes), "Keep scanning" and "Save PDF".
+- Icons on the buttons and in the menus of every screen.
 - A scan cancelled from the camera screen: its pages deleted and an import
   under way stopped, after a question; the import's progress shown.

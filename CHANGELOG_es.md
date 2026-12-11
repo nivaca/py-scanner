@@ -38,6 +38,7 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
   dedo, con herramientas para repetir, recortar, girar, filtrar, ordenar y
   borrar, el nombre del documento (que toma el PDF), «Seguir escaneando» y
   «Guardar PDF».
+- Iconos en los botones y en los menús de todas las pantallas.
 - Un escaneo cancelado desde la pantalla de la cámara: se borran sus
   páginas y se detiene la importación en curso, tras una pregunta; se ve
   el avance de la importación.

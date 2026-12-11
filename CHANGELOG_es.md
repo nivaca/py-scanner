@@ -3,6 +3,13 @@
 Los cambios de py-scanner, un escáner de documentos para Android. El código
 está en [GitHub](https://github.com/nivaca/py-scanner).
 
+## Sin publicar
+
+- Los idiomas del texto tienen su propia pantalla: arriba los que están en uso, luego los que ya están en el teléfono y al final los que se pueden bajar, con un buscador. Los ajustes solo dicen cuáles se usan.
+- Los idiomas llevan su nombre en el idioma del teléfono, también las variantes (chino simplificado o tradicional, serbio en alfabeto latino, texto vertical…), en lugar de los códigos de Tesseract.
+- Una descarga pregunta antes, muestra su avance, se puede detener y sigue aunque se deje la pantalla; siempre queda al menos un idioma en uso.
+- El alemán en Fraktur ya no aparece dos veces: la segunda entrada era un enlace de 20 bytes, no unos datos, y no se podía bajar.
+
 ## 1.1 — 2026-12-11
 
 - Una página se muestra en cuanto su imagen está hecha, sin esperar su texto: el texto se lee después, en segundo plano, de a una página, y nunca con la cámara abierta.

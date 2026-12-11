@@ -53,12 +53,12 @@ modelo duda, mira también el método clásico de OpenCV
 modelo (`PageModel`), la búsqueda en una foto (`PageFinder`) y el análisis
 de cada cuadro de la cámara (`PageAnalyzer`).
 
-La app tiene cinco pantallas: la cámara, la revisión, las páginas, el
-editor de esquinas y los ajustes. La revisión muestra las páginas una a
+La app tiene seis pantallas: la cámara, la revisión, las páginas, el
+editor de esquinas, los ajustes y los idiomas. La revisión muestra las páginas una a
 una, con una tira de todas, el nombre del documento (que da nombre al
-PDF), las herramientas, «Reiniciar» y «Exportar». Los botones y los menús
-llevan iconos. `ScannerViewModel` guarda el documento en curso y hace el
-trabajo pesado fuera del hilo principal, dos tareas a la vez como mucho, y
+PDF), las herramientas, «Reiniciar» y «Exportar». `ScannerViewModel` guarda el documento en curso y hace el
+trabajo pesado fuera del hilo principal, dos tareas a la vez como mucho
+(el texto se lee aparte), y
 deja sin hacer el de una página que cambió después.
 Un documento es una lista de páginas (`Page`): la foto, su
 contorno, si se encontró o se puso a mano, la distancia focal, el filtro,
@@ -103,8 +103,8 @@ Está escrita en Kotlin 2.4, con el Android Gradle Plugin 9.5 y Gradle 9.9.
 Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
-documentación y el envoltorio de Gradle, son 84 archivos propios y unas
-9100 líneas: 3150 de Kotlin en la app, 1590 en el tratamiento de imágenes
+documentación y el envoltorio de Gradle, son 86 archivos propios y unas
+9450 líneas: 3350 de Kotlin en la app, 1590 en el tratamiento de imágenes
 (320 de FairScan), 1080 en sus pruebas y 2220 en las herramientas de
 publicación.
 
@@ -142,7 +142,7 @@ estirada a su ancho e invisible.
 ### El texto
 
 Los datos son los de tessdata_fast, en un commit fijo. El inglés y el
-español van en el APK; los otros 124 idiomas se bajan desde los ajustes y
+español van en el APK; los otros 121 idiomas se bajan desde su pantalla y
 se comprueban con su tamaño y su SHA-256, según una tabla del APK
 (`assets/tessdata.tsv`). El texto se lee aparte, sobre la imagen ya hecha y
 con la cámara cerrada.
@@ -179,7 +179,7 @@ no dependa de la máquina, la compilación los conserva siempre.
 
 ## Validación
 
-Hay 71 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+Hay 75 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
 en un teléfono o el emulador. 40 son del tratamiento de imágenes, en la
 JVM: seis de la geometría (el orden de las esquinas en sus 24
 permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
@@ -194,7 +194,8 @@ compresión de fax, que el lector de TIFF de Java debe devolver píxel a
 píxel; y tres del PDF. Cuatro son de los recursos de la app (los textos y
 los plurales en los dos idiomas, los apóstrofos, las licencias), seis del
 orden de las páginas (mover, llevar al principio o al final, intercalar
-anversos y reversos, leer las fechas de la EXIF) y 21 de
+anversos y reversos, leer las fechas de la EXIF), cuatro de los nombres
+de los idiomas (ninguno queda con su código en inglés ni en español) y 21 de
 `tools/zenodo.py`. La prueba en el dispositivo corre el modelo de verdad:
 en el emulador, las esquinas salieron a 1,2 píxeles de su sitio, con
 confianza 0,98, en 124 ms.

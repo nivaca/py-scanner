@@ -10,13 +10,17 @@ package io.github.nivaca.pyscanner
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.graphics.createBitmap
 import com.googlecode.tesseract.android.TessBaseAPI
 import io.github.nivaca.pyscanner.imageprocessing.Word
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 import org.opencv.android.Utils
 import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
@@ -48,8 +52,12 @@ class Ocr(private val context: Context) : AutoCloseable {
     private var api: TessBaseAPI? = null
     private var loaded: String? = null
 
+    // Grows when a language comes or goes, so that the window looks again
+    private var files by mutableIntStateOf(0)
+
     /** Whether the data of [code] is on the phone. */
-    fun installed(code: String) = File(tessdata, "$code.traineddata").isFile || code in BUNDLED
+    // (leer files ata la ventana a los cambios; nunca es negativo)
+    fun installed(code: String) = files >= 0 && (File(tessdata, "$code.traineddata").isFile || code in BUNDLED)
 
     /**
      * The words of [page] (1 or 3 channels), one a line as
@@ -130,6 +138,8 @@ class Ocr(private val context: Context) : AutoCloseable {
                 part.outputStream().use { output ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
+                        // Detenida desde la ventana: se deja aquí
+                        ensureActive()
                         val n = input.read(buffer)
                         if (n < 0) break
                         output.write(buffer, 0, n)
@@ -146,11 +156,15 @@ class Ocr(private val context: Context) : AutoCloseable {
                 part.delete()
                 false
             } else part.renameTo(file)
+        } catch (e: CancellationException) {
+            part.delete()
+            throw e
         } catch (_: Exception) {
             part.delete()
             false
         } finally {
-            withContext(Dispatchers.Main) { downloads = downloads - language.code }
+            // (también si se detuvo: por eso NonCancellable)
+            withContext(NonCancellable + Dispatchers.Main) { downloads = downloads - language.code; files++ }
         }
     }
 
@@ -161,6 +175,7 @@ class Ocr(private val context: Context) : AutoCloseable {
         // Tesseract may hold it open: let it go first
         api?.recycle(); api = null; loaded = null
         File(tessdata, "$code.traineddata").delete()
+        files++
     }
 
     @Synchronized

@@ -107,10 +107,23 @@
     <string name="recognise_text">Reconocer el texto</string>
     <string name="recognise_text_why">El PDF lleva el texto de la página, invisible, para buscarlo y copiarlo. Se hace en este teléfono, en segundo plano, con la cámara cerrada.</string>
     <string name="languages">Idiomas del texto</string>
-    <string name="languages_why">El inglés y el español vienen con la app. Los demás idiomas se bajan al elegirlos, de los datos de Tesseract en GitHub, y se comprueban antes de usarlos.</string>
+    <string name="languages_why">El texto se lee con los idiomas en uso. El inglés y el español vienen con la app; los demás se bajan de los datos de Tesseract en GitHub, y se comprueban antes de usarlos. Use solo los idiomas de sus documentos: cada uno de más hace la lectura un poco más lenta.</string>
+    <string name="languages_in_use">En uso</string>
+    <string name="languages_one">Al menos un idioma queda en uso.</string>
+    <string name="languages_on_phone">En este teléfono, sin usar</string>
+    <string name="languages_to_download">Para bajar</string>
+    <string name="languages_none_found">Ningún idioma para bajar tiene ese nombre.</string>
     <string name="search_language">Buscar un idioma</string>
+    <string name="clear">Borrar</string>
     <string name="language_bundled">Viene con la app</string>
-    <string name="language_installed">Bajado</string>
-    <string name="language_download">Por bajar (%1$.1f MB)</string>
+    <string name="language_installed">Bajado, %1$.1f MB</string>
+    <string name="language_size">%1$.1f MB</string>
+    <string name="language_downloading">Bajando… %1$d %%</string>
+    <string name="language_stop">Dejar de usarlo</string>
+    <string name="language_vertical">%1$s, texto vertical</string>
+    <string name="language_old">%1$s, histórico</string>
+    <string name="download">Bajar</string>
+    <string name="download_title">¿Bajar %1$s?</string>
+    <string name="download_text">%1$.1f MB de los datos de Tesseract en GitHub. El archivo se comprueba antes de usarlo, y entonces el idioma queda en uso.</string>
     <string name="download_failed">No se pudo bajar el idioma</string>
 </resources>

@@ -1,4 +1,5 @@
 # Archivos de tessdata_fast (https://github.com/tesseract-ocr/tessdata_fast, Apache-2.0), commit 87416418657359cb625c412a48b6e1d6d41c29bd:
+# (frk no está: en ese commit es un enlace de 20 bytes a deu_latf, no unos datos.)
 # idioma, tamaño en bytes, SHA-256. Cada archivo se bajó una vez y se comprobó contra el hash de git del commit.
 afr	2652786	126d480bfae95be2a911ed4916465e27bde75fea2da631e21b96762e5f239646
 amh	5470094	3ec3311833a108e07d58a1152b00c0cf1848752e4f85769d46e8ca2b718a2ccc
@@ -38,7 +39,6 @@ fas	431500	db1c0a91208aff00d3cf1ed2c1d23f76419afd5f024688b4f71adc3f2ce4a505
 fil	1841715	2b17f68014ab44b88b5e2334ebcd0ce0090d9af7c6fbef6fab22e0bbd9a934dd
 fin	7865732	61a04cd62b507c3d9ae0e1cda399e6715ebf49dea9df47897c8acdcd3bd3e13c
 fra	1130365	ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca
-frk	20	c10cde70e87aa83d0996c0ffdf6afe1e5ba9938b8f78a4f78e879e78da147ae9
 frm	2024948	3fe6eed7108136a85dbbf53baf23d9fb435afe1262323f5fba7711b6c6048728
 fry	1906018	7c9dbc47ef3848e33b623d1b927dd4d998ed39ff750fbc0f14aeb0f627b5da15
 gla	3068307	cb7b206d9f56b601d1666683ea8a516c8bb9c04362dbb874fc9665b339b72adf

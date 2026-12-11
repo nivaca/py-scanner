@@ -27,8 +27,10 @@ Lo que hace
   sombras ni el color de la luz; en color, en gris, en blanco y negro, y un
   modo para pizarras.
 - **Texto.** El reconocimiento del texto con Tesseract, en el teléfono. El
-  inglés y el español vienen con la app; los demás idiomas se descargan
-  cuando se piden, y cada archivo se comprueba contra una suma conocida. El
+  inglés y el español vienen con la app; los otros 121 idiomas se eligen
+  en una pantalla propia, con su nombre en el idioma del teléfono, y se
+  descargan cuando se piden; cada archivo se comprueba contra una suma
+  conocida. El
   texto va en el PDF como una capa invisible, para buscarlo y copiarlo. Se
   lee en segundo plano, después de mostrar la página y nunca con la cámara
   abierta; la exportación del PDF espera lo que falte.

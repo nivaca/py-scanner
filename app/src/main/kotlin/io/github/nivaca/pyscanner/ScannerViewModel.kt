@@ -29,6 +29,7 @@ import io.github.nivaca.pyscanner.imageprocessing.PdfImages
 import io.github.nivaca.pyscanner.imageprocessing.PdfWriter
 import io.github.nivaca.pyscanner.imageprocessing.Quad
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -56,6 +57,8 @@ sealed interface Screen {
     data class Review(val id: String) : Screen
     data class Corners(val id: String) : Screen
     data object Settings : Screen
+    /** The languages of the text: those in use, on the phone, to download. */
+    data object Languages : Screen
 }
 
 class ScannerViewModel(app: Application) : AndroidViewModel(app) {
@@ -108,6 +111,9 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     private val photos = Dispatchers.Default.limitedParallelism(1)
     // The text is read one page at a time, apart from the images
     private val texts = Dispatchers.Default.limitedParallelism(1)
+
+    // Las descargas de idiomas en curso: siguen aunque se deje la pantalla
+    private val fetching = mutableMapOf<String, Job>()
 
     // Imágenes terminadas cuyo texto no se pudo leer: no se vuelve a intentar
     private var unreadable by mutableStateOf(setOf<String>())
@@ -459,7 +465,8 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     // La próxima página sin texto, si es momento de leerla
     private fun toRead(): Page? {
         if (!settings.recognise) return null
-        if (screen == Screen.Camera && !exporting) return null
+        // Mientras se eligen los idiomas tampoco: se leería con los de un momento
+        if (!exporting && (screen == Screen.Camera || screen == Screen.Settings || screen == Screen.Languages)) return null
         return pages.firstOrNull { it.result != null && it.words == null && it.result !in unreadable }
     }
 
@@ -499,6 +506,31 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         pages = pages.map { it.copy(words = null) }
         store.save(pages)
         store.delete(*old.toTypedArray())
+    }
+
+    /** Uses the languages [codes] for the text: the words of every page are read again with them. */
+    fun useLanguages(codes: Set<String>) {
+        if (codes.isEmpty() || codes == settings.languages) return
+        settings.languages(codes)
+        recogniseAll()
+    }
+
+    /** Downloads [language] and, once it is checked, uses it too. */
+    fun download(language: Language) {
+        if (language.code in fetching) return
+        fetching[language.code] = viewModelScope.launch {
+            try {
+                if (ocr.download(language)) useLanguages(settings.languages + language.code)
+                else message = R.string.download_failed
+            } finally {
+                fetching.remove(language.code)
+            }
+        }
+    }
+
+    /** Stops the download of [code]; what came of it is deleted. */
+    fun cancelDownload(code: String) {
+        fetching[code]?.cancel()
     }
 
     /** Waits until no page is being made; false if one could not be made. */

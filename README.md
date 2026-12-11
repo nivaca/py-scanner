@@ -26,8 +26,9 @@ What it does
   shadows and the colour of the light removed; colour, grey, black and
   white, and a mode for whiteboards.
 - **Text.** Recognition of the text with Tesseract, on the phone. English
-  and Spanish come with the app; other languages are downloaded when
-  wanted, each file checked against a known checksum. The text goes into
+  and Spanish come with the app; the other 121 languages are chosen on a
+  screen of their own, with their names in the phone's language, and
+  downloaded when wanted, each file checked against a known checksum. The text goes into
   the PDF as an invisible layer, so it can be searched and copied. It is
   read in the background, after the page is shown and never while the
   camera is open; the export of the PDF waits for what is left.

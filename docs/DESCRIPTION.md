@@ -6,7 +6,7 @@ phone's camera: it finds the page in the picture, straightens it, cleans it
 up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
-from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.1. Here I explain how it was made, in fourteen stages.
+from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.1. Here I explain how it was made, in fifteen stages.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -361,9 +361,9 @@ data of each language are those of tessdata_fast, the smaller and faster
 models, at a fixed commit. English and Spanish go in the APK: the build
 downloads them and checks their SHA-256, as it does with the model.
 
-The other 124 languages are listed in the settings, with their names in
-the phone's language and the size of each file, and each one is downloaded
-when it is chosen. The file is checked against a table in the APK, with
+The other languages (121 of them, as stage 15 tells) are listed in the
+app, with their names in the phone's language and the size of each file,
+and each one is downloaded when it is chosen. The file is checked against a table in the APK, with
 its size and its SHA-256, before it is used. To make that table I
 downloaded every file once and compared each one with the SHA-1 that git
 keeps of it. This download is the only thing for which the app uses the
@@ -642,10 +642,48 @@ watches, where nothing may be written; it is now written by whoever
 waits.
 
 
+15. The languages on a screen of their own
+------------------------------------------
+
+The languages were a list of 124 boxes at the foot of the settings. The
+two in use were somewhere in the middle, under E and S; the variants
+showed Tesseract's codes, as "Chinese (sim_vert)" or "Azerbaijani
+(cyrl)"; one touch started a download without asking; and a download
+stopped if the settings were left before it ended.
+
+Now the settings keep only a line with the languages in use, which opens
+their screen. At the top are those in use, each with a button to stop
+using it, except the last one, since the text cannot be read with no
+language; then those already on the phone and not in use, which a touch
+puts in use and, if they were downloaded, can be deleted; and at the end
+those that can be downloaded, with their size and a search field. A
+download asks first, with the size and where the file comes from; it
+shows its progress, can be stopped, and goes on if the screen is left,
+since it now belongs to the app and not to the screen. When it ends, the
+file is checked and the language put in use.
+
+The names come from the phone, which knows them in its own language. For
+the variants, the code is first turned into a tag that the phone can name
+with its script ("zh-Hans", "sr-Latn", "de-Latf"), and what Tesseract adds
+for vertical text or historical spelling is said in words. The phone does
+not always know a three-letter code: the computer's Java gave "English"
+also in Spanish, and "Bod" for Tibetan, until each code was first turned
+into its two letters where there are two. A test checks that no language
+of the table is left with a code for a name, in English or in Spanish.
+
+The table had one false entry. In tessdata_fast, `frk` (German in
+Fraktur) is not data but a link of 20 bytes to `deu_latf`; downloaded, it
+would have failed its check. It was taken out, so the table now lists
+123 languages, English and Spanish among them; the 124 of stage 9 were
+counted wrong, with these two inside. While the languages are being
+chosen the text is not read, and once they change, the words of every
+page are dropped and read again with the new ones.
+
+
 Testing
 -------
 
-There are 71 tests that `tools/test.sh` runs in parallel, and one more
+There are 75 tests that `tools/test.sh` runs in parallel, and one more
 that runs on a phone or the emulator. 40 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
@@ -693,7 +731,10 @@ into the APK. Six test the order of the pages: a page moved, and nothing
 moved out of the list; the selected pages taken to the start or the end in
 their order; fronts and backs put together with the backs reversed or in
 order, and with an odd count; and the dates of EXIF read with and without
-their time zone, and refused when empty or impossible. The other 21 are
+their time zone, and refused when empty or impossible. Four test the names
+of the languages: plain ones, those with a script, the variants, and that
+no code of the table is left without a name in English or Spanish. The
+other 21 are
 those of `tools/zenodo.py`, copied with it.
 The test on the device runs the real model, as told in stage 3.
 
@@ -733,11 +774,17 @@ seconds after the shutter, and with dense pages of text, imported three
 at a time: made 2.9 seconds after the import, with no text read while
 the camera stayed open; read in the review; and, when the PDF was shared
 at once, the export waited with its line of progress and gave a PDF of
-11 pages whose text `pdftotext` gave back.
+11 pages whose text `pdftotext` gave back. The screen of the languages
+was tried in English and in Spanish: the search, the names of the Chinese
+variants, a download asked for, shown, put in use and checked, another
+stopped half way with nothing left of it, one more that ended after the
+screen was left, a language taken out of use and then deleted, the last
+one in use that could not be taken out, and the text of the 14 pages read
+again after the change.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 84 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 9,100
-lines: 3,150 of Kotlin in the app, 1,590 in the treatment of images (320
+py-scanner has 86 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 9,450
+lines: 3,350 of Kotlin in the app, 1,590 in the treatment of images (320
 of them FairScan's `ContourOrientation.kt`), 1,080 in their tests, and
 2,220 in the tools and their tests.

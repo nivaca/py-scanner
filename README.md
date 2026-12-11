@@ -7,16 +7,13 @@ text searchable, all on the phone, without sending anything anywhere.
 
 *Leer en español: [README_es.md](README_es.md).*
 
-**State:** the app is being made, and has no release yet. What exists now is
-the camera preview with the page's outline drawn over it, found by a small
-neural network on the phone (and by OpenCV's classic method when the
-network is not sure), the straightening of the page, with their tests, and
-the tools to build, sign and publish it. The plan of
-what comes next is below.
+**State:** the app is being made, and has no release yet, but it already
+goes the whole way, from the photo to a PDF with searchable text. What it
+does is below.
 
 
-The plan
---------
+What it does
+------------
 
 - **Capture.** A live outline of the page over the camera image, steadied
   from frame to frame; the picture taken by itself once the page is still,
@@ -38,7 +35,11 @@ The plan
   any folder, also one that a synchronising app (Nextcloud, Syncthing)
   watches.
 
-There will be no account, no cloud of its own and no limit of pages.
+Pages can be turned, moved, deleted and given another filter, one by one.
+There is no account, no cloud of its own and no limit of pages. Two
+weaknesses are known: photographs printed on a page come out too hard in
+colour, and black and white loses text printed over bands of colour; grey,
+or the original, is better for such pages.
 
 
 Installing
@@ -60,18 +61,23 @@ newest AndroidX libraries ask to be compiled against it; the app still
 targets Android 16, API 36). There is no native code of its own: OpenCV
 and LiteRT come ready-made from Maven Central. The build downloads the
 model that finds the page (FairScan's, 4.9 MB, from its releases on GitHub)
-and stops if its SHA-256 is not the expected one, so the first build needs
-the internet. Write the path of the SDK in
-`local.properties` (`sdk.dir=/home/me/Android/Sdk`), or set `ANDROID_HOME`.
-With a phone connected and USB debugging on, or an emulator running
-(`installDebug` installs on every device connected):
+and the data of English and Spanish for Tesseract (tessdata_fast, 6.4 MB),
+and stops if a SHA-256 is not the expected one, so the first build needs
+the internet. Tesseract comes built from JitPack (Tesseract4Android).
+Write the path of the SDK in `local.properties`
+(`sdk.dir=/home/me/Android/Sdk`), or set `ANDROID_HOME`. With a phone connected and USB debugging on, or an emulator running
+(`installDebug` installs on every device connected; for one only, build
+with `./gradlew assembleDebug` and use `adb -s SERIAL install -r
+app/build/outputs/apk/debug/app-debug.apk`):
 
     ./gradlew installDebug
     adb shell am start -n io.github.nivaca.pyscanner/.MainActivity
 
-The debug build also carries OpenCV and LiteRT for x86_64, so that it runs
-in the emulator; the release build carries only the two ARM versions, and
-is about 29 MB, 5 of them the model. `adb logcat -s PageAnalyzer` shows how
+The debug build also carries OpenCV, LiteRT and Tesseract for x86_64, so
+that it runs in the emulator; the release build carries only the two ARM
+versions, and is about 43 MB (5 of them the model, 6 the data of two
+languages). `./gradlew assembleRelease -PwithX86` adds x86_64 to the
+release build too, to try it in the emulator. `adb logcat -s PageAnalyzer` shows how
 long the analysis of a frame takes. One test runs the real model on the
 device: `./gradlew connectedDebugAndroidTest`.
 
@@ -171,11 +177,16 @@ the terms of the GNU General Public License as published by the Free
 Software Foundation, either version 3 of the License, or (at your option)
 any later version (`GPL-3.0-or-later`; see [LICENSE](LICENSE)).
 
-The APK also carries [OpenCV](https://opencv.org) 4.12.0, © the OpenCV
-team and contributors, the AndroidX libraries (Jetpack Compose, CameraX,
-Activity, Lifecycle), © Google and the Android Open Source Project, and the
-[Kotlin standard library](https://kotlinlang.org), © JetBrains and
-contributors, all under the Apache License 2.0. The full texts of both
-licences are in [`LICENSES/`](LICENSES), and inside the APK.
+The APK also carries FairScan's model for finding the page, © Pierre-Yves
+Nicolas, under the GPL 3; [OpenCV](https://opencv.org) 4.12.0, © the
+OpenCV team and contributors, LiteRT, © Google, Tesseract 5.5.1 and its
+data, © Google, built by Tesseract4Android, © Adaptech s.r.o., the AndroidX
+libraries (Jetpack Compose, CameraX, Activity, Lifecycle), © Google and the
+Android Open Source Project, and the [Kotlin standard
+library](https://kotlinlang.org), © JetBrains and contributors, all under
+the Apache License 2.0; and, with Tesseract, Leptonica (BSD-2-Clause),
+libpng (libpng-2.0) and libjpeg (IJG): this software is based in part on
+the work of the Independent JPEG Group. The texts of all these licences are
+in [`LICENSES/`](LICENSES), and inside the APK.
 
 Nicolas Vaughan, nicolasvaughan@proton.me

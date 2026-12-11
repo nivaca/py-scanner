@@ -11,3 +11,17 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
   (corrido con LiteRT) o, si el modelo no está seguro, por el método clásico
   de OpenCV, y estable de un cuadro a otro; el enderezado de una página;
   inglés y español.
+- Fotos con el disparador, con las teclas de volumen o solas cuando la
+  página se queda quieta; hasta 50 importadas de la galería; el documento
+  se conserva al cerrar la app.
+- Las esquinas se mueven a mano, con asas en las esquinas y en los lados y
+  una lupa; el editor se abre solo si no se halla la página.
+- Las proporciones reales de la página, con la distancia focal de la
+  cámara; limpieza en color, gris, blanco y negro, para pizarras, o
+  ninguna.
+- PDF en A4 o carta, con las páginas en blanco y negro comprimidas como un
+  fax (CCITT grupo 4); guardado en cualquier carpeta, o compartido como
+  PDF o como imágenes.
+- El texto reconocido con Tesseract, en inglés, en español y en otros 124
+  idiomas que se bajan al elegirlos y se comprueban por su SHA-256, puesto
+  en el PDF como una capa invisible.

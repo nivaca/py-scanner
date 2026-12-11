@@ -6,7 +6,7 @@ py-scanner es una app de Android que convierte papel en archivos PDF con la
 cámara del teléfono: encuentra la página en la foto, la endereza, la limpia
 y vuelve buscable su texto, todo en el teléfono. La empezó Nicolas Vaughan
 en diciembre de 2026; está en construcción y aún no tiene versiones
-publicadas.
+publicadas, aunque ya hace todo el recorrido: de la foto al PDF con texto.
 
 Los requisitos se escribieron antes que el código, en cuatro grupos. La
 captura: el contorno de la página en vivo sobre la imagen de la cámara, la
@@ -35,33 +35,45 @@ descargados a pedido; PaddleOCR lee mejor, pero añade casi 100 MB al APK.
 
 El código está en dos módulos. `app/` es la app de Android, en Kotlin, con
 Jetpack Compose para la ventana y CameraX para la cámara.
-`imageprocessing/` es el tratamiento de las imágenes, en Kotlin para la JVM,
-con la API de Java de OpenCV y nada de Android: así sus pruebas corren en
-el ordenador, con el OpenCV de escritorio que publica OpenPnP, mientras la
-app lleva el OpenCV para Android, que tiene la misma API. La idea viene de
-FairScan, igual que la forma de declararla en Gradle, que se leyó y se
-siguió.
+`imageprocessing/` es el tratamiento de las imágenes y la escritura del PDF,
+en Kotlin para la JVM, con la API de Java de OpenCV y nada de Android: así
+sus pruebas corren en el ordenador, con el OpenCV de escritorio que publica
+OpenPnP, mientras la app lleva el OpenCV para Android, que tiene la misma
+API. La idea viene de FairScan, igual que la forma de declararla en Gradle,
+que se leyó y se siguió.
 
 El dato central es el contorno de una página (`Quad`): cuatro esquinas,
 siempre en el orden arriba a la izquierda, arriba a la derecha, abajo a la
-derecha, abajo a la izquierda, en píxeles de la imagen. Con él se calculan
-el área, la convexidad, la distancia de sus ángulos al ángulo recto y el
-tamaño de la página enderezada; `Perspective` endereza la parte de la foto
-que encierra.
+derecha, abajo a la izquierda, en píxeles de la imagen. La página la
+encuentra el modelo de segmentación de FairScan, que corre LiteRT; si el
+modelo duda, mira también el método clásico de OpenCV
+(`ClassicDetector`), y `PageDetector` elige. En la app quedan la carga del
+modelo (`PageModel`), la búsqueda en una foto (`PageFinder`) y el análisis
+de cada cuadro de la cámara (`PageAnalyzer`).
 
-La página la encuentra el modelo de segmentación de FairScan, que corre
-LiteRT; si el modelo no está seguro, mira también el método clásico de
-OpenCV (`ClassicDetector`), y `PageDetector` elige. Todo lo que rodea al
-modelo (su entrada, su salida, el paso del mapa de probabilidades a cuatro
-esquinas) está en `imageprocessing/`, con pruebas; en la app quedan solo la
-carga del modelo (`PageModel`) y el análisis de cada cuadro de la cámara
-(`PageAnalyzer`), que entrega el contorno en coordenadas de 0 a 1 de la
-zona visible para dibujarlo encima de la imagen.
+La app tiene cinco pantallas: la cámara, las páginas, una página, el
+editor de esquinas y los ajustes. `ScannerViewModel` guarda el documento en
+curso y hace el trabajo pesado fuera del hilo principal, dos tareas a la
+vez como mucho. Un documento es una lista de páginas (`Page`): la foto, su
+contorno, si se encontró o se puso a mano, la distancia focal, el filtro,
+el giro, y la página ya hecha con sus palabras; `DocumentStore` lo guarda
+en disco. `PageProcessor` hace cada página: proporciones reales
+(`Proportions`), enderezado (`Perspective`), limpieza (`Enhance`) y giro.
+`PdfWriter` escribe el PDF, `CcittG4` comprime las páginas en blanco y
+negro, `Ocr` reconoce el texto con Tesseract y `Settings` guarda el filtro
+inicial, el papel del PDF, si se reconoce el texto y en qué idiomas.
 
-Por ahora la app muestra la vista de la cámara con el contorno de la
-página, pide el permiso explicando para qué es y carga OpenCV. No usa
-internet ni hace copias de seguridad en la nube; FairScan sí las deja activas, y de ahí salió la
-decisión de quitarlas.
+La vista previa, el análisis y la foto tienen la forma del sensor, 4:3, y
+la vista la muestra entera: el contorno cae en su sitio y la foto es lo
+que se ve. La foto se toma con el disparador, con las teclas de volumen o
+sola (`AutoShutter`), cuando la página se queda quieta, idea de OSS
+Document Scanner. Si en una foto no se halla la página, el editor de
+esquinas se abre enseguida, con asas en las esquinas y en el medio de los
+lados y una lupa bajo el dedo, ideas de doc-skanner.
+
+La app no hace copias de seguridad en la nube, porque los documentos
+pueden ser privados; FairScan sí las deja activas, y de ahí salió la
+decisión de quitarlas. Usa internet solo para bajar los datos de un idioma.
 
 A diferencia de las demás apps del autor, que no usan AndroidX, esta lo
 necesita: CameraX es la única forma razonable de manejar la cámara, y
@@ -72,108 +84,119 @@ con la 37.2 y sigue apuntando a la 36, como las otras.
 ## Implementación
 
 Está escrita en Kotlin 2.4, con el Android Gradle Plugin 9.5 y Gradle 9.9.
-Las bibliotecas son OpenCV 4.12.0 (la que F-Droid ya compila en FairScan,
-según su receta en fdroiddata), LiteRT 1.4.1, Jetpack Compose 1.13 con
-Material 3, CameraX 1.6.2 y, en las pruebas, OpenCV 4.9 de OpenPnP, JUnit 4
-y AndroidX Test. Sin contar las licencias, la documentación y el envoltorio
-de Gradle, tiene 54 archivos propios y unas 4750 líneas: 470 de Kotlin en
-la app, 860 en el tratamiento de imágenes (320 de ellas, de FairScan), 600
-en sus pruebas y 2220 en las herramientas de publicación y sus pruebas.
+Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
+Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
+OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
+documentación y el envoltorio de Gradle, son 78 archivos propios y unas
+7550 líneas: 1850 de Kotlin en la app, 1580 en el tratamiento de imágenes
+(320 de FairScan), 980 en sus pruebas y 2220 en las herramientas de
+publicación.
 
 ### Encontrar la página
 
-El modelo (DeepLabV3+ con MobileNetV2, 4,9 MB) lo entrenó y publicó bajo la
-GPL Pierre-Yves Nicolas, autor de FairScan. La compilación lo baja y
-comprueba su SHA-256. Su guion de entrenamiento muestra dos detalles: la
-entrada se normaliza con la media y la desviación de ImageNet, y la salida
-son logits, sin sigmoide. El paso del mapa a cuatro esquinas es
-`ContourOrientation.kt`, copiado de FairScan: parte el contorno en tramos
-de dirección estable, ajusta una recta a los cuatro más largos y toma sus
-cortes. El mapa se corta en 0,5, 0,7 y 0,9, y gana el contorno que mejor
-concuerda con todo el mapa; esa concordancia es la confianza. El contorno
-se muestra cuando lleva tres cuadros quieto, y luego sigue a medias los
-nuevos para no temblar.
+El modelo (DeepLabV3+ con MobileNetV2, 4,9 MB) lo entrenó Pierre-Yves
+Nicolas, autor de FairScan; la compilación lo baja y comprueba su SHA-256.
+Su entrada se normaliza con la media y la desviación de ImageNet, y su
+salida son logits. `ContourOrientation.kt`, copiado de FairScan, ajusta
+rectas a los cuatro tramos más largos del contorno y toma sus cortes. El
+mapa se corta en 0,5, 0,7 y 0,9, y gana el contorno que mejor concuerda
+con él. Las esquinas se ordenan por su ángulo alrededor del centro, orden
+que no se confunde con una página girada 45°.
 
-### El orden de las esquinas
+### Proporciones y limpieza
 
-Varios de los escáneres estudiados ordenan las esquinas por cuadrantes, o
-por x + y e y − x, y las confunden cuando la página está girada unos 45°.
-`Quad.of` las ordena por su ángulo alrededor del centro, en el sentido de
-las agujas del reloj, y empieza por la de menor x + y; si dos empatan (una
-página a 45° justos), gana la de menor y, de modo que el orden no depende
-del de entrada.
+`Proportions` sigue a Zhang y He (2007): de las cuatro esquinas y la
+distancia focal saca la razón real entre ancho y alto. La focal la da la
+cámara o la EXIF de una foto importada; si no, se estima con las esquinas
+o se supone de 0,75 del lado mayor. `Enhance` divide cada canal por una
+estimación de la luz del papel (filtro de máximo y suavizado sobre una
+copia de 256 píxeles); luego el blanco y negro aplica un umbral de Otsu
+acotado entre 150 y 215, y el modo de pizarra aviva los colores.
 
-La distancia de un contorno a un rectángulo se mide como en el ejemplo
-`squares.cpp` de OpenCV: por el mayor coseno de sus ángulos, 0 en un
-rectángulo. De allí la tomaron CleanSCAN y OSS Document Scanner.
+### El PDF
 
-### El enderezado
+`PdfWriter` lo escribe sin bibliotecas. Las páginas en color o gris van
+como JPEG sin recomprimir (DCTDecode); las de blanco y negro, con la
+compresión de fax del grupo 4 (CCITTFaxDecode), cuyo codificador se
+escribió a partir de la recomendación T.6 de la UIT: una página de texto
+pasa de unos 250 KB a 20. La capa de texto imita la de Tesseract: una
+fuente de glifos vacíos, copiada de Tesseract, y cada palabra en su caja,
+estirada a su ancho e invisible.
 
-`Perspective.straighten` calcula la transformación de perspectiva de las
-cuatro esquinas a un rectángulo y la aplica con interpolación cúbica, que
-deja más nítida la letra pequeña. El tamaño de salida toma el lado más
-largo de cada par de lados opuestos, para no perder detalle, como
-OpenNoteScanner, que sigue la transformación de cuatro puntos difundida por
-el tutorial de PyImageSearch de Adrian Rosebrock; una
-estimación de las proporciones reales, con la distancia focal de la
-cámara, llegará más adelante.
+### El texto
+
+Los datos son los de tessdata_fast, en un commit fijo. El inglés y el
+español van en el APK; los otros 124 idiomas se bajan desde los ajustes y
+se comprueban con su tamaño y su SHA-256, según una tabla del APK
+(`assets/tessdata.tsv`). El texto se reconoce al hacer la página, sobre la
+imagen ya limpia.
+
+### El documento
+
+Las fotos y las páginas hechas van a la carpeta privada de la app, con un
+índice JSON que se escribe entero y luego se renombra. Los archivos que ya
+no usa ninguna página se borran al cambiarla y al abrir la app, nunca
+mientras otro trabajo escribe.
 
 ### El tamaño del APK
 
-La biblioteca de OpenCV es grande, y Android guarda las bibliotecas nativas
-sin comprimir: la primera compilación debug pesaba 142 MB, 56 de ellos del
-OpenCV para x86_64, que trae las rutinas IPP de Intel. El APK release lleva
-solo las compilaciones para ARM, las de los teléfonos, comprimidas, y pesa
-unos 20 MB (29 con el modelo y LiteRT); la versión debug añade x86_64 para el emulador. Sigue habiendo
-un solo APK para todos los teléfonos, como en las demás apps del autor.
-
-### Compilaciones reproducibles
-
-Gradle quita los símbolos de las bibliotecas nativas solo si encuentra su
-propia versión del NDK. En otra máquina, como la de F-Droid, el APK saldría
-distinto; por eso la compilación los conserva siempre.
+Android guarda sin comprimir las bibliotecas nativas, y la primera
+compilación debug pesaba 142 MB, 56 de ellos del OpenCV para x86_64. El APK
+release lleva solo las compilaciones para ARM, comprimidas: unos 43 MB con
+el modelo, LiteRT, Tesseract y los datos de dos idiomas. La debug añade
+x86_64 para el emulador, y la release también con `-PwithX86`. Gradle
+quita los símbolos nativos solo si encuentra su propio NDK; para que el APK
+no dependa de la máquina, la compilación los conserva siempre.
 
 ## Validación
 
-Hay 47 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
-en un teléfono o el emulador. 23 son del tratamiento de imágenes, en la
+Hay 64 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+en un teléfono o el emulador. 39 son del tratamiento de imágenes, en la
 JVM: seis de la geometría (el orden de las esquinas en sus 24
 permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
-justos; el área, la convexidad, los ángulos, el tamaño enderezado y el
-escalado); tres del enderezado de una página dibujada en perspectiva, con
-una marca que debe salir arriba a la izquierda; seis de lo que rodea al
-modelo (la normalización y el orden de su entrada, el paso de logits a
-probabilidades, una página hallada con sus esquinas a menos de 3 puntos de
-256, también con un dedo sobre una esquina, y nada en un mapa vacío o en
-una mancha); cuatro del método clásico, sobre fotos dibujadas con texto,
-luz desigual y ruido (mesa oscura, mesa gris, página girada 40°, y nada de
-fiar en ruido puro); y cuatro de la elección y el suavizado. Tres son de
-los recursos de la app (los textos en los dos idiomas, los apóstrofos, las
-licencias) y 21 de `tools/zenodo.py`. La prueba en el dispositivo corre el
-modelo de verdad con LiteRT sobre una foto dibujada: en el emulador, las
-esquinas salieron a 1,2 píxeles de su sitio, con confianza 0,98, en 124 ms.
+justos; el área, la convexidad, los ángulos, el tamaño y el escalado); tres
+del enderezado; seis de lo que rodea al modelo; cuatro del método clásico,
+sobre fotos dibujadas con texto, luz desigual y ruido; cuatro de la
+elección y el suavizado; cuatro de las proporciones (una hoja A4 proyectada
+en varias posturas da 210 / 297 con un error de 0,005, o de 0,01 con la
+focal estimada); tres de la limpieza (papel blanco y texto oscuro pese a
+una sombra y una luz amarilla); tres de la foto automática; tres de la
+compresión de fax, que el lector de TIFF de Java debe devolver píxel a
+píxel; y tres del PDF. Cuatro son de los recursos de la app (los textos y
+los plurales en los dos idiomas, los apóstrofos, las licencias) y 21 de
+`tools/zenodo.py`. La prueba en el dispositivo corre el modelo de verdad:
+en el emulador, las esquinas salieron a 1,2 píxeles de su sitio, con
+confianza 0,98, en 124 ms.
 
-La detección se midió también sobre fotos reales: las 180 de validación
-del conjunto de datos de FairScan, con el modelo corrido en Python y sus
-mapas pasados por el código en Kotlin. Con un solo corte se hallaron 175
-páginas y 157 bien (solapamiento con la página marcada a mano de 0,9 o
-más); con los tres cortes, 178 y 159, con un solapamiento medio de 0,945.
-El método clásico halló 65. Esas fotos no pueden usarse con fines
-comerciales y quedan fuera del proyecto.
+La detección se midió también sobre las 180 fotos de validación del
+conjunto de datos de FairScan, con el modelo corrido en Python y sus mapas
+pasados por el código en Kotlin: con los tres cortes se hallaron 178
+páginas, 159 bien (solapamiento con la página marcada a mano de 0,9 o
+más), con un solapamiento medio de 0,945; el método clásico halló 65. Esas
+fotos no pueden usarse con fines comerciales y quedan fuera del proyecto.
 
-La app se probó además en el emulador (Android 16, x86_64): la petición del
-permiso, la imagen de la cámara, OpenCV 4.12.0 cargado, los textos en
-español y, en la habitación virtual de su cámara, sin página a la vista,
-ningún contorno, con unos 260 ms por cuadro.
+La app se probó además en el emulador (Android 16, x86_64): fotos con el
+disparador y con la tecla de volumen; el editor de esquinas, abierto solo
+ante una foto sin página; tres fotos importadas de la galería; los filtros;
+un PDF guardado con el diálogo de Android, sin errores para `qpdf --check`
+y con su texto recuperado por `pdftotext`; el menú de compartir; y el
+francés bajado desde los ajustes. Allí aparecieron y se corrigieron cuatro
+fallos: una foto girada dos veces (OpenCV aplicaba el giro de la EXIF y
+luego la app el de CameraX), una pulsación de volumen perdida antes de que
+la cámara estuviera lista, una página cuyo archivo se borró mientras se
+escribía, y, solo en la versión release, un PDF sin páginas, porque R8
+había movido de paquete la clase que buscaba la fuente por una ruta
+relativa.
 
 ## Plataforma
 
 Funciona en Android 10 (API 29) o más nuevo, en teléfonos con procesador
 ARM de 64 o de 32 bits. Necesita una cámara para fotografiar, aunque se
-instala también sin ella, porque las páginas podrán venir de la galería.
+instala también sin ella, porque las páginas pueden venir de la galería.
 No necesita internet, salvo para descargar los datos de un idioma del
 reconocimiento de texto, cuando se pida. Pide solo el permiso de la
-cámara.
+cámara; el de internet, que declara para esas descargas, Android lo
+concede sin preguntar.
 
 ## Ambiente
 
@@ -184,7 +207,10 @@ las haya, en sus versiones de GitHub, en el repositorio de F-Droid del autor
 (`https://nivaca.codeberg.page/fdroid/repo`) y en Zenodo.
 
 Se compila con `./gradlew assembleDebug` y se instala con
-`./gradlew installDebug`; `tools/test.sh` corre las pruebas y
-`python3 tools/release.py` publica una versión. La clave de firma va
-fuera de git, en `keystore.properties`. La app no guarda ajustes por
-ahora. El contacto del autor es <nicolasvaughan@proton.me>.
+`./gradlew installDebug`, que instala en todos los dispositivos conectados
+(para uno solo, `adb -s SERIE install`); `tools/test.sh` corre las pruebas
+y `python3 tools/release.py` publica una versión. La clave de firma va
+fuera de git, en `keystore.properties`. Los ajustes de la app se guardan
+en sus preferencias (`settings`), y el documento en curso, en su carpeta
+privada (`files/document/`), de donde no sale salvo al exportarlo. El
+contacto del autor es <nicolasvaughan@proton.me>.

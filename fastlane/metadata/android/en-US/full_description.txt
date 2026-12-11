@@ -1,12 +1,12 @@
-<p>py-scanner turns paper into PDF files with the phone's camera. It is still being made: this version shows the camera and is the base on which the scanner is built.</p>
+<p>py-scanner turns paper into PDF files with the phone's camera. It is still being made, but it already goes the whole way, from the photo to a PDF with searchable text.</p>
 
-<p>The plan:</p>
+<p>What it does:</p>
 <ul>
 <li>The outline of the page, live over the camera image; the picture taken by itself when the page is still; several pages in one document; pictures from the gallery.</li>
 <li>The page found by a small neural network, with OpenCV's classic method when the network is not sure; the corners can be moved by hand.</li>
 <li>The page straightened with its real proportions, without shadows, in colour, grey or black and white, and a mode for whiteboards.</li>
 <li>The text recognised on the phone with Tesseract (English and Spanish included, other languages downloaded when wanted) and put into the PDF, to search and copy it.</li>
-<li>PDF or JPEG, shared or saved in any folder.</li>
+<li>PDF (A4 or Letter) or images, shared or saved in any folder.</li>
 <li>In English and Spanish; light and dark.</li>
 </ul>
 

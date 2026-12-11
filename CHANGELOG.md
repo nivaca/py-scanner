@@ -10,3 +10,15 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
   found by FairScan's segmentation model (run with LiteRT) or, when the
   model is not sure, by OpenCV's classic method, and kept steady from frame
   to frame; the straightening of a page; English and Spanish.
+- Photos with the shutter, the volume keys, or by themselves once the page
+  is still; up to 50 imported from the gallery; the document kept when the
+  app is closed.
+- The corners moved by hand, with handles on the corners and sides and a
+  magnifier; the editor opens by itself when no page is found.
+- The page's real proportions, from the camera's focal length; cleaning in
+  colour, grey, black and white, for whiteboards, or none.
+- PDF in A4 or Letter, black-and-white pages with the fax compression of
+  CCITT Group 4; saved in any folder, or shared as a PDF or as images.
+- Text recognised with Tesseract, in English and Spanish and in 124 other
+  languages downloaded when chosen and checked by their SHA-256, put in
+  the PDF as an invisible layer.

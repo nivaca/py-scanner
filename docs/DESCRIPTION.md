@@ -7,14 +7,17 @@ up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
 from py-tagger. It is still being made, and the current one is 1.0. Here I
-explain how it was made, in three stages so far.
+explain how it was made, in eight stages so far.
 
 py-scanner is free software, under the GNU General Public License, version
-3 or later. It carries OpenCV, the AndroidX libraries (Jetpack Compose,
-CameraX and those they need) and the Kotlin standard library, all under the
-Apache License 2.0. `docs/THIRD-PARTY.md` lists them, with the free
-scanners that were studied before writing it and the tools that build and
-test it.
+3 or later. It carries FairScan's model for finding the page, under the GPL
+3 too; OpenCV, LiteRT, Tesseract (built by Tesseract4Android) with its data
+for English and Spanish, the AndroidX libraries (Jetpack Compose, CameraX
+and those they need) and the Kotlin standard library, all under the Apache
+License 2.0; and Leptonica, libjpeg and libpng, which come with Tesseract,
+under licences of their own in the manner of BSD. `docs/THIRD-PARTY.md`
+lists them, with the free scanners that were studied before writing it and
+the tools that build and test it.
 
 Nicolas Vaughan is Associate Professor of Literature at the School of Arts
 and Humanities of the Universidad de los Andes, Bogotá, Colombia.
@@ -201,9 +204,9 @@ a book or a screen. It is there for a phone where the model cannot run.
 The outline is drawn over the camera's image only after it has stayed in
 place for three frames, as FairScan does, and then it follows the new
 position half way each frame, so it does not shake. For the outline to
-fall on the right place, the preview and the analysis share the same
-visible area (a viewport of CameraX), and the camera is opened only after
-the view has its size.
+fall on the right place, the preview and the analysis shared the same
+visible area (a viewport of CameraX), and the camera was opened only after
+the view had its size; stage 4 changed this.
 
 I checked all this in the emulator. Its virtual camera shows a room, and a
 picture of a page could not be brought in front of it without a window, so
@@ -215,11 +218,178 @@ frame in about 260 ms. The APK grew from 20 to 29 MB: the model, and LiteRT
 for the two ARM processors.
 
 
+4. Taking the photos
+--------------------
+
+With the page found, the app could take its photos, and the camera screen
+changed first. In stage 3 the preview filled the window and the viewport
+cut the analysed image to the same visible part. For photos this was
+wrong: the photo should hold what one sees, no more and no less. Now the
+preview, the analysis and the photo all have the sensor's own shape, 4:3,
+and the preview shows the whole of it, with black bands above and below on
+a tall phone. The outline falls in its place without any conversion, and
+the photo is what was on the screen.
+
+A photo is taken in three ways: with the round shutter, with the volume
+keys, or by itself. The automatic photo, which can be turned off, waits
+until the outline has stayed still for 1.2 seconds with a confidence of at
+least 0.8, and the outline fills in green while it waits. Then it takes one
+photo, and only one. For the next, the page must leave the view for three
+frames (a hand turning the leaf is enough) and come back. Taking the photo
+by itself once the page is still is the idea of OSS Document Scanner, whose
+code I only read; the rule of leaving and coming back is mine.
+
+The photo is taken at the sensor's largest 4:3 size and kept as a JPEG.
+The page is then searched again in the photo itself, on a reduced copy,
+and not taken from the preview, whose image is smaller and a moment older.
+The camera also tells its focal length and the size of its sensor, which
+stage 6 needs. Photos can also come from the gallery, up to 50 at once, in
+the order they were chosen; for these the focal length comes from their
+EXIF data, when it gives the equivalent in 35 mm.
+
+A document is a list of pages, each with its photo, its outline, its
+filter and its turn, and the page made from them. All of it is kept in the
+app's private folder, with an index in JSON that is written whole and then
+renamed, so the document survives when the app is closed, and pages that
+were being made at that moment are made again when it opens. The pages are
+shown in a grid; each one can be opened, given another filter, turned,
+moved earlier or later, or deleted.
+
+Three faults came up when I tried this in the emulator. The first photo
+came out turned sideways: OpenCV, on reading the JPEG, applies the turn
+written in its EXIF data, and the app turned it again by what CameraX says.
+Now OpenCV is told to ignore the EXIF. A press of the volume key just after
+opening the app was lost, because the camera was not ready yet; now it
+waits for the camera. And of three photos imported at once, one stayed
+without its page. On every save, the app deleted the files no page used,
+and among them was the page that another job was still writing. Now such
+files are deleted only when the app starts, and the old files of a page
+when it changes.
+
+
+5. Moving the corners by hand
+-----------------------------
+
+No detector is right every time, so the four corners can always be moved
+by hand. When no page is found in a photo, the editor opens at once, with
+the whole photo as the outline. It has a handle on each corner and one in
+the middle of each side, which moves the whole side. While a handle is
+dragged, a magnifier above the finger shows the place at three times its
+size, since the finger covers just what has to be seen. The outline can be
+applied only while it is convex, and a button gives back the whole photo.
+The handles on the sides and the magnifier are ideas of doc-skanner, whose
+code I read; the editor was written here, in Compose.
+
+
+6. The real shape of the page, and cleaning it
+----------------------------------------------
+
+The rule of stage 2 for the size of the straightened page, the longer of
+each pair of opposite sides, is right only when the photo is taken from
+straight above. From the side, the far edge looks shorter and the page
+comes out stretched: an A4 sheet seen at 40° came out with its proportions
+off by more than 0.05. With the camera's focal length the perspective can
+be undone. From the four corners one gets the directions of the two sides
+in space, and from them the true ratio of width to height. The method is
+that of Zhengyou Zhang and Li-wei He, "Whiteboard scanning and image
+enhancement" (Digital Signal Processing 17, 2007, 414–432), and I wrote it
+from the article. FairScan reaches the same result by vanishing points; from
+it I took the idea of asking the camera for its focal length. When the
+camera does not tell it, the method estimates it from the outline, if the
+page is tilted on both axes, and otherwise takes 0.75 of the photo's long
+side, which is near that of most phones. The same A4 sheet now comes out
+within 0.005. The page keeps the larger of the sizes the simple rule gives,
+so no detail is lost, up to 3,508 pixels, an A4 page at 300 dpi.
+
+The cleaning starts from an old and common method. The light on the paper
+is estimated across the page: the text is erased by a maximum filter on a
+copy of 256 pixels, and what remains is smoothed. Then each channel of the
+page is divided by it. Shadows and the colour of the light go, and the
+paper becomes white. MakeACopy and LiveEdgeDetection do something like it;
+I read their code and wrote this anew. On this each mode adds its own
+touch. Colour keeps the colours; grey darkens the middle tones a little;
+black and white takes one threshold for the whole page, Otsu's, kept
+between limits, which serves once the paper is even; the mode for
+whiteboards makes the colours stronger and the board white; and the
+original is only straightened. The default mode is chosen in the settings.
+
+Two weaknesses remain, and I saw them in a test PDF. Photographs printed
+on a page come out too hard in colour, and black and white loses the text
+printed over bands of colour. For such pages grey, or the original, is
+better.
+
+
+7. The PDF
+----------
+
+For the PDF I did not want a library. iText is under the AGPL, and a
+scanned document needs very little of PDF: one image for each page and,
+for the text, an invisible layer over it. So `PdfWriter` writes the file
+itself, object by object, with its table of cross-references, in some 240
+lines.
+
+The images go in as they are. A page in colour or grey is a JPEG, which
+PDF holds without decoding it (the filter DCTDecode), so it is compressed
+only once. A page in black and white is compressed with the fax method of
+CCITT Group 4, which PDF also knows (CCITTFaxDecode) and which nothing in
+Android or OpenCV writes. I wrote the encoder from the ITU-T recommendation
+T.6, with the tables of codes of T.4, which it uses as well. A page of text
+that takes some 250 KB as a JPEG takes 20 KB in this way. In the PDF, the
+long side of each page has the length of the paper chosen in the settings,
+A4 or Letter, and the image gives the other.
+
+The document is saved in any folder through Android's own dialog, which
+also reaches the folders that apps of synchronisation watch; or it is
+shared with other apps, as a PDF or as images, from a temporary file in the
+app's cache.
+
+The release build had one fault that the debug build did not have. R8,
+which shrinks the code, moved the class `PdfWriter` to another package,
+and the font of the text layer, which was found by a path relative to that
+package, was not there any more. The PDF stopped halfway, a file without
+pages. Now the font is found by its full path, and a PDF that fails is
+deleted from the folder, not left there.
+
+
+8. The text
+-----------
+
+The text is recognised with Tesseract, as decided in stage 1, through
+Tesseract4Android, which builds Tesseract 5.5.1 for Android with
+Leptonica, libjpeg and libpng, and which F-Droid already accepts. It comes
+from JitPack, and the build may take only that library from there. The
+data of each language are those of tessdata_fast, the smaller and faster
+models, at a fixed commit. English and Spanish go in the APK: the build
+downloads them and checks their SHA-256, as it does with the model.
+
+The other 124 languages are listed in the settings, with their names in
+the phone's language and the size of each file, and each one is downloaded
+when it is chosen. The file is checked against a table in the APK, with
+its size and its SHA-256, before it is used. To make that table I
+downloaded every file once and compared each one with the SHA-1 that git
+keeps of it. This download is the only thing for which the app uses the
+internet.
+
+A page's text is recognised when the page is made, on the cleaned image,
+and its words are kept beside the page with their boxes; when the
+languages change, the pages are made again. In the PDF the words go into
+an invisible layer, in the manner of Tesseract's own PDF output, whose
+`pdfrenderer.cpp` I read: a font whose glyphs are all empty, placed word
+by word on its box, stretched to its width, and drawn in the mode that
+draws nothing. The font itself, a file of 573 bytes, is copied from
+Tesseract (`pdf_ttf.h`). Text copied from the PDF comes out as it was
+written, with its accents.
+
+All of this made the APK grow from 29 to 43 MB: Tesseract and its
+libraries for the two processors, and 6 MB of the data of English and
+Spanish.
+
+
 Testing
 -------
 
-There are 47 tests that `tools/test.sh` runs in parallel, and one more
-that runs on a phone or the emulator. 23 test the treatment of images on
+There are 64 tests that `tools/test.sh` runs in parallel, and one more
+that runs on a phone or the emulator. 39 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
 85° in steps of 5°, the fixed order of a page at exactly 45°, the area,
@@ -238,22 +408,46 @@ turned by 40°, found within 1 % of the diagonal, and nothing trusted in
 pure noise. Four are of the choice and the smoothing: a sure model skips
 the classic method, an unsure one loses to a better classic outline, the
 outline appears only when steady and then follows half way, and a jump or
-a loss hides it. Three test the app's resources: every text in English has
-its Spanish one, with the same placeholders, no bare apostrophes, and the
-licences are there to go into the APK. The other 21 are those of
-`tools/zenodo.py`, copied with it. The test on the device runs the real
-model, as told in stage 3.
+a loss hides it.
+
+Four test the real proportions: an A4 sheet projected by a camera of known
+focal length, tilted and turned in several ways, gives back 210 / 297
+within 0.005, and within 0.01 when the focal length is estimated; at 40°
+the simple rule misses by more than 0.05; and the size loses no detail.
+Three test the cleaning, on a page with text, a shadow on one side and a
+yellow light: in colour the paper comes out white and neutral and the
+text dark; in grey too; in black and white only black and white remain,
+with the text black also in the shadow; the original is left untouched.
+Three test the automatic photo: one photo after the hold, another only
+after the page has left, and none for an unsure outline. Three test the
+fax compression, through a decoder that is not mine, the TIFF reader of
+Java: runs of every length from 0 to 2,600, lines like those of text,
+noise and the edge cases come back pixel by pixel, and a page of text
+takes less than a twentieth of its size without compression. Three test
+the PDF: the table of cross-references points at its objects, the pages
+carry their images and their text, and without words there is no font.
+
+Four test the app's resources: every text in English has its Spanish one,
+with the same placeholders, and so does every text with a number (1 page, 2
+pages); there are no bare apostrophes; and the licences are there to go
+into the APK. The other 21 are those of `tools/zenodo.py`, copied with it.
+The test on the device runs the real model, as told in stage 3.
 
 The app was also tried in the emulator (Android 16, x86_64, with its
-emulated camera): the request of the permission, Android's dialog, the
-camera image filling the window, OpenCV 4.12.0 loaded, and the Spanish
-texts. CameraX looked first for a front camera, which this emulator has
-not, and retried for some seconds before opening the back one; a phone has
-both.
+emulated camera). The first stages: the request of the permission, the
+camera image, OpenCV loaded, and the Spanish texts. Then the photos, with
+the shutter and with the volume key; the corner editor, which opened by
+itself on a photo of the virtual room, where there is no page; three
+photos of FairScan's set of validation, imported from the gallery and
+found, straightened and cleaned; a PDF saved through Android's dialog, which
+`qpdf --check` found without errors and whose text `pdftotext` gave back;
+the sharing; and French downloaded in the settings (1.1 MB), checked and
+used. The release build was tried there too, built for once with x86_64
+(`-PwithX86`); it was there that the fault of the font showed.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 54 files of its own (code, resources, icons, build files,
-the store texts, tests and tools) with about 4,750 lines: 470 of Kotlin in
-the app, 860 in the treatment of images (320 of them FairScan's
-`ContourOrientation.kt`), 600 in their tests, and 2,220 in the tools and
-their tests.
+py-scanner has 78 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 7,550
+lines: 1,850 of Kotlin in the app, 1,580 in the treatment of images (320
+of them FairScan's `ContourOrientation.kt`), 980 in their tests, and 2,220
+in the tools and their tests.

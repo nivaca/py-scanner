@@ -7,7 +7,7 @@ up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
 from py-tagger. It is still being made, and the current one is 1.0. Here I
-explain how it was made, in eleven stages so far.
+explain how it was made, in twelve stages so far.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -553,6 +553,38 @@ could also go away too soon, when one of two jobs of the same page
 ended; it now stays while any of them goes on.
 
 
+12. Starting over, and the review again
+---------------------------------------
+
+There was no clear way to start again from nothing. "Cancel" on the
+camera and "New document" in two menus did the same thing under two
+names, and the second was hidden in the export. They are now one, "Start
+over" ("Reiniciar" in Spanish, short enough for the camera's top corner),
+with one dialog that says how many pages go and that the name is
+forgotten. It is on the camera, at the bottom of the review, and in the
+grid's export menu; while a page is being taken again, the camera's
+corner still says "Cancel", which only leaves the page as it was.
+
+The review changed more. The name is now at the top left, with a pencil after it and, under it,
+the page shown and how many there are; on the right, a button opens the
+grid, which took the place of the tool "Reorder". Under the page runs a
+strip with all the pages, small: the one shown is framed, a touch goes to
+any other, and a last place with a camera adds pages, as "Keep scanning"
+did. The five tools left sit in a rounded bar, each icon in a small pill
+that lights up while its panel is open. At the bottom are "Start over"
+and "Export", which raises a sheet with the three ways out, each with a
+line saying what it does. The colours are those of the app's dark theme,
+which follows the phone's wallpaper, no longer a fixed black and grey.
+
+Moving the export into a sheet showed a trap. Android's dialog to choose a
+folder answers after the sheet has closed, and the launcher that waits
+for the answer lived inside the sheet, so it would have been gone and the
+PDF never written. It now lives with the screen. And with the phone
+turned sideways the page was left as a thin band between the bars; there
+the tools and the buttons now go into a column beside it, and the strip
+is left out.
+
+
 Testing
 -------
 
@@ -634,11 +666,15 @@ kept its place, and a deletion undone. The faster photos were tried with
 series of three presses of the volume key, leaving the camera in the
 middle of a photo, three times: no fault, and every page upright. A page
 turned three times in a row ended at 270 degrees with one finished image
-and one file of words, and nothing left of the work for the first turns.
+and one file of words, and nothing left of the work for the first turns. The new review was
+tried in both languages and both ways of holding the phone: a PDF saved
+from the sheet reached its folder, with its 11 pages and its title;
+sharing the PDF and the images opened Android's panel; and "Start over"
+left an empty document, no files but its index, and no name.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
 py-scanner has 84 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 8,850
-lines: 2,940 of Kotlin in the app, 1,590 in the treatment of images (320
+the store texts, the table of languages, tests and tools) with about 8,950
+lines: 3,030 of Kotlin in the app, 1,590 in the treatment of images (320
 of them FairScan's `ContourOrientation.kt`), 1,080 in their tests, and
 2,220 in the tools and their tests.

@@ -2,7 +2,8 @@
 /*
  * La exportación del documento: el PDF guardado en una carpeta que se elige
  * en el diálogo de Android, o el PDF o las imágenes compartidos con otra
- * app. La usan la cuadrícula de las páginas y la revisión.
+ * app. La cuadrícula la ofrece en un menú; la revisión, en una hoja que
+ * sube desde abajo.
  */
 package io.github.nivaca.pyscanner
 
@@ -13,12 +14,29 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,22 +60,46 @@ fun rememberSavePdf(vm: ScannerViewModel): () -> Unit {
     return { launcher.launch(vm.baseName() + ".pdf") }
 }
 
+/** One way out of the document: what it is, and how it starts. */
+class ExportWay(val icon: ImageVector, val label: Int, val why: Int, val start: () -> Unit)
+
 /**
- * The entries that every export menu has after its first: share the PDF,
- * share the images, start a new document ([onNew], which asks first).
- * [close] shuts the menu.
+ * The three ways out of the document. Called by the screen itself, never
+ * inside a menu or a sheet: the folder dialog's answer comes back after
+ * they have closed, and must find its launcher still there.
  */
 @Composable
-fun ShareMenuItems(vm: ScannerViewModel, close: () -> Unit, onNew: () -> Unit) {
+fun rememberExports(vm: ScannerViewModel): List<ExportWay> {
     val context = LocalContext.current
-    MenuItem(Icons.Filled.Share, stringResource(R.string.share_pdf)) {
-        close(); vm.export { sharePdf(context, vm) }
-    }
-    MenuItem(Icons.Outlined.Image, stringResource(R.string.share_images)) {
-        close(); vm.export { shareImages(context, vm) }
-    }
-    MenuItem(Icons.AutoMirrored.Outlined.NoteAdd, stringResource(R.string.new_document)) {
-        close(); onNew()
+    val savePdf = rememberSavePdf(vm)
+    return listOf(
+        ExportWay(Icons.Outlined.PictureAsPdf, R.string.save_pdf, R.string.save_pdf_why, savePdf),
+        ExportWay(Icons.Filled.Share, R.string.share_pdf, R.string.share_pdf_why) { vm.export { sharePdf(context, vm) } },
+        ExportWay(Icons.Outlined.Image, R.string.share_images, R.string.share_images_why) { vm.export { shareImages(context, vm) } },
+    )
+}
+
+/** The export as entries of a menu; [close] shuts it. */
+@Composable
+fun ExportMenuItems(ways: List<ExportWay>, close: () -> Unit) {
+    for (way in ways) MenuItem(way.icon, stringResource(way.label)) { close(); way.start() }
+}
+
+/** The export as a sheet from the bottom, each way with a line on what it does. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExportSheet(vm: ScannerViewModel, ways: List<ExportWay>, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(vm.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        for (way in ways) ListItem(
+            headlineContent = { Text(stringResource(way.label)) },
+            supportingContent = { Text(stringResource(way.why)) },
+            leadingContent = { Icon(way.icon, contentDescription = null) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.clickable(enabled = !vm.exporting, role = Role.Button) { onDismiss(); way.start() },
+        )
+        Spacer(Modifier.height(24.dp))
     }
 }
 

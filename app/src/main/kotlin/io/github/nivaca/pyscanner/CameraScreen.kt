@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
  * La pantalla de la cámara: la imagen entera del sensor (4:3, sin recortar),
- * el contorno de la página encima, y los mandos: arriba cancelar el
+ * el contorno de la página encima, y los mandos: arriba reiniciar el
  * escaneo, la foto automática y los ajustes; abajo la importación desde la
  * galería, el disparador en el centro y la última página, que lleva a todas.
  * Vista previa, análisis y foto usan la misma imagen del sensor, así que el
@@ -57,6 +57,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoMode
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
@@ -88,6 +89,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -142,8 +144,9 @@ fun CameraScreen(vm: ScannerViewModel) {
         val retaking = vm.retake?.let { vm.page(it) }
         val cancellable = retaking != null || vm.pages.isNotEmpty() || vm.importing != null || vm.pending > 0
         val cancel = @Composable {
-            // Al repetir una foto, «Cancelar» deja la página como estaba
-            if (cancellable) CancelButton { if (retaking != null) stopRetake() else askCancel = true }
+            // Al repetir una foto, «Cancelar» deja la página como estaba; si no, se reinicia el escaneo
+            if (retaking != null) CornerButton(Icons.Filled.Close, R.string.cancel) { stopRetake() }
+            else if (cancellable) CornerButton(Icons.Filled.RestartAlt, R.string.start_over) { askCancel = true }
         }
         if (retaking != null) RetakeHint(vm.pages.indexOf(retaking) + 1,
             Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = if (wide) 12.dp else 64.dp))
@@ -193,12 +196,13 @@ fun CameraScreen(vm: ScannerViewModel) {
     }
 
     // Lo cancelado no se recupera: se pregunta antes
-    if (askCancel) CancelScanDialog(vm.pages.size + vm.pending, onDismiss = { askCancel = false }) { askCancel = false; vm.clear() }
+    if (askCancel) StartOverDialog(vm.pages.size + vm.pending, onDismiss = { askCancel = false }) { askCancel = false; vm.clear() }
 }
 
+// The button of the top corner: cancel a retake, or start the scan over
 @Composable
-private fun CancelButton(onClick: () -> Unit) = TextButton(onClick = onClick) {
-    IconLabel(Icons.Filled.Close, stringResource(R.string.cancel), Color.White)
+private fun CornerButton(icon: ImageVector, label: Int, onClick: () -> Unit) = TextButton(onClick = onClick) {
+    IconLabel(icon, stringResource(label), Color.White)
 }
 
 // Which page the next photo replaces
@@ -262,7 +266,7 @@ private fun LastPage(vm: ScannerViewModel) {
         Box(contentAlignment = Alignment.Center) {
             if (last != null) PageThumbnail(vm, last, frame
                 .clickable { vm.screen = Screen.Review(last.id) }
-                .semantics { contentDescription = done; role = Role.Button })
+                .semantics { contentDescription = done; role = Role.Button }, smallSpinner = true)
             else Box(frame.background(Color.DarkGray))
             // Una foto en camino: la cámara ya puede tomar la siguiente
             if (vm.pending > 0) CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)

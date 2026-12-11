@@ -35,9 +35,10 @@ What it does
   any folder, also one that a synchronising app (Nextcloud, Syncthing)
   watches.
 - **Review.** After the photos, the pages one by one, large, slid with the
-  finger, with tools to take a page again, crop it, turn it, change its
-  filter, reorder or delete it; the document's name, which the PDF takes;
-  "Keep scanning" and "Save PDF".
+  finger, and a strip of all of them to jump to any; tools to take a page
+  again, crop it, turn it, change its filter or delete it; the document's
+  name, which the PDF takes; "Export", and "Start over" to begin again
+  from nothing.
 - **Order.** A page touched and held is dragged to another place, or
   selected; selected pages are deleted together or taken to the start or
   the end. The whole document can be reversed, sorted by the date of the

@@ -53,10 +53,10 @@ modelo duda, mira también el método clásico de OpenCV
 modelo (`PageModel`), la búsqueda en una foto (`PageFinder`) y el análisis
 de cada cuadro de la cámara (`PageAnalyzer`).
 
-La app tiene seis pantallas: la cámara, la revisión, las páginas, el
+La app tiene cinco pantallas: la cámara, la revisión, las páginas, el
 editor de esquinas y los ajustes. La revisión muestra las páginas una a
-una, con el nombre del documento (que da nombre al PDF), las herramientas
-de la página, «Seguir escaneando» y «Guardar PDF». Los botones y los menús
+una, con una tira de todas, el nombre del documento (que da nombre al
+PDF), las herramientas, «Reiniciar» y «Exportar». Los botones y los menús
 llevan iconos. `ScannerViewModel` guarda el documento en curso y hace el
 trabajo pesado fuera del hilo principal, dos tareas a la vez como mucho, y
 deja sin hacer el de una página que cambió después.
@@ -78,8 +78,8 @@ sola (`AutoShutter`), cuando la página se queda quieta, idea de OSS
 Document Scanner. Abajo hay tres huecos iguales: la galería, el
 disparador en el centro y la última página, que lleva a la cuadrícula;
 con el teléfono apaisado, los mandos van en columnas a los lados.
-Arriba, «Cancelar» abandona el escaneo: borra sus páginas y detiene la
-importación; cada escaneo lleva un número, y el trabajo de uno anterior
+Arriba, «Reiniciar» empieza de cero: borra las páginas y el nombre y
+detiene la importación; cada escaneo lleva un número, y el trabajo de uno anterior
 que termine después no añade páginas. La foto, de unos 12 megapíxeles, se
 guarda como la entrega la cámara, sin girarla ni comprimirla otra vez (el
 giro queda en la página), y la página se busca en una copia que libjpeg
@@ -104,7 +104,7 @@ Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
 documentación y el envoltorio de Gradle, son 84 archivos propios y unas
-8850 líneas: 2940 de Kotlin en la app, 1590 en el tratamiento de imágenes
+8950 líneas: 3030 de Kotlin en la app, 1590 en el tratamiento de imágenes
 (320 de FairScan), 1080 en sus pruebas y 2220 en las herramientas de
 publicación.
 

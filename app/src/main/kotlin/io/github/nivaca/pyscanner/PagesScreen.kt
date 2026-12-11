@@ -39,6 +39,7 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.VerticalAlignBottom
@@ -48,11 +49,11 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Flip
 import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -106,6 +107,7 @@ fun PagesScreen(vm: ScannerViewModel) {
     var orderMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    val exports = rememberExports(vm)
     var askBacks by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val grid = rememberLazyGridState()
@@ -121,7 +123,6 @@ fun PagesScreen(vm: ScannerViewModel) {
         vm.screen = to?.let { Screen.Review(it.id) } ?: Screen.Camera
     }
     BackHandler { if (selecting) vm.selected = emptySet() else back() }
-    val savePdf = rememberSavePdf(vm)
 
     UndoBar(vm, snackbar) { stay() }
 
@@ -183,10 +184,11 @@ fun PagesScreen(vm: ScannerViewModel) {
                         IconLabel(Icons.Outlined.IosShare, stringResource(R.string.export))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        MenuItem(Icons.Outlined.PictureAsPdf, stringResource(R.string.save_pdf)) {
-                            menu = false; savePdf()
+                        ExportMenuItems(exports, close = { menu = false })
+                        HorizontalDivider()
+                        MenuItem(Icons.Filled.RestartAlt, stringResource(R.string.start_over)) {
+                            menu = false; confirmClear = true
                         }
-                        ShareMenuItems(vm, close = { menu = false }, onNew = { confirmClear = true })
                     }
                 }
             },
@@ -198,7 +200,7 @@ fun PagesScreen(vm: ScannerViewModel) {
         }
     }
 
-    if (confirmClear) NewDocumentDialog(onDismiss = { confirmClear = false }) { confirmClear = false; vm.clear() }
+    if (confirmClear) StartOverDialog(vm.pages.size, onDismiss = { confirmClear = false }) { confirmClear = false; vm.clear() }
     if (askBacks) BacksDialog(onDismiss = { askBacks = false }) { reversed -> askBacks = false; stay(); vm.interleave(reversed) }
 }
 

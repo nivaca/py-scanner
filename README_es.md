@@ -36,9 +36,10 @@ Lo que hace
   se guarda en cualquier carpeta, también en una que vigile una app de
   sincronización (Nextcloud, Syncthing).
 - **Revisión.** Tras las fotos, las páginas una a una, grandes, que se
-  pasan con el dedo, con herramientas para repetir la foto, recortar,
-  girar, cambiar el filtro, ordenar o borrar; el nombre del documento, que
-  toma el PDF; «Seguir escaneando» y «Guardar PDF».
+  pasan con el dedo, y una tira con todas para saltar a cualquiera;
+  herramientas para repetir la foto, recortar, girar, cambiar el filtro o
+  borrar; el nombre del documento, que toma el PDF; «Exportar», y
+  «Reiniciar» para empezar de cero.
 - **Orden.** Una página mantenida pulsada se arrastra a otro sitio, o
   queda elegida; las elegidas se borran juntas o se llevan al principio o
   al final. El documento entero se puede invertir, ordenar por la fecha de

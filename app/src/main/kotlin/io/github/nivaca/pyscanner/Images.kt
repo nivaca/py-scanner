@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -54,15 +56,20 @@ fun loadImage(file: File?, maxSide: Int, turn: Int = 0): ImageBitmap? {
     return image
 }
 
-/** A page's finished image, small; a spinner while it is being made. */
+/**
+ * A page's finished image, small; a spinner while it is being made
+ * ([smallSpinner] for the smallest thumbnails).
+ */
 @Composable
 fun PageThumbnail(
     vm: ScannerViewModel, page: Page, modifier: Modifier, maxSide: Int = 400,
-    background: Color = MaterialTheme.colorScheme.surfaceVariant,
+    background: Color = MaterialTheme.colorScheme.surfaceVariant, smallSpinner: Boolean = false,
 ) {
     val image = loadImage(vm.resultFile(page), maxSide)
     Box(modifier.background(background), contentAlignment = Alignment.Center) {
         if (image != null) Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-        if (image == null || page.id in vm.busy) CircularProgressIndicator()
+        if (image == null || page.id in vm.busy) {
+            if (smallSpinner) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else CircularProgressIndicator()
+        }
     }
 }

@@ -12,14 +12,14 @@
     <string name="done_pages">Listo (%1$d)</string>
     <string name="photo_failed">No se pudo tomar la foto</string>
     <string name="import_failed">No se pudo importar una imagen</string>
-    <string name="cancel_scan">Cancelar el escaneo</string>
-    <string name="cancel_scan_title">¿Cancelar este escaneo?</string>
-    <plurals name="cancel_scan_pages">
-        <item quantity="one">Se borrará su página.</item>
-        <item quantity="many">Se borrarán sus %1$d páginas.</item>
-        <item quantity="other">Se borrarán sus %1$d páginas.</item>
+    <string name="start_over">Reiniciar</string>
+    <string name="start_over_title">¿Reiniciar el escaneo?</string>
+    <plurals name="start_over_pages">
+        <item quantity="one">Se borrará su página y se olvidará su nombre.</item>
+        <item quantity="many">Se borrarán sus %1$d páginas y se olvidará su nombre.</item>
+        <item quantity="other">Se borrarán sus %1$d páginas y se olvidará su nombre.</item>
     </plurals>
-    <string name="cancel_scan_import">Se detendrá la importación en curso.</string>
+    <string name="start_over_import">Se detendrá la importación en curso.</string>
     <string name="keep_scanning">Seguir escaneando</string>
     <string name="importing">Importando %1$d de %2$d…</string>
     <!-- Esquinas -->
@@ -38,9 +38,9 @@
     <string name="save_pdf">Guardar como PDF…</string>
     <string name="share_pdf">Compartir como PDF</string>
     <string name="share_images">Compartir como imágenes</string>
-    <string name="new_document">Documento nuevo</string>
-    <string name="new_document_confirm">¿Borrar todas las páginas y empezar un documento nuevo?</string>
-    <string name="delete_all">Borrar todo</string>
+    <string name="save_pdf_why">En la carpeta que elija</string>
+    <string name="share_pdf_why">Con otra app</string>
+    <string name="share_images_why">Una imagen por página, con otra app</string>
     <string name="export_done">Hecho</string>
     <string name="export_failed">La exportación falló, o alguna página no está lista todavía</string>
     <!-- Orden y selección -->
@@ -77,8 +77,8 @@
     <string name="retake">Repetir</string>
     <string name="crop">Recortar</string>
     <string name="filters">Filtros</string>
-    <string name="reorder">Ordenar</string>
-    <string name="save_pdf_short">Guardar PDF</string>
+    <string name="all_pages">Todas las páginas</string>
+    <string name="add_more">Añadir páginas</string>
     <string name="apply_all">Aplicar a todas</string>
     <string name="rename_title">Nombre del documento</string>
     <string name="rename">Cambiar</string>

@@ -35,9 +35,13 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
   cuadrícula); con el teléfono apaisado, la imagen cabe y los mandos van a
   los lados.
 - La revisión del escaneo: las páginas una a una, que se pasan con el
-  dedo, con herramientas para repetir, recortar, girar, filtrar, ordenar y
-  borrar, el nombre del documento (que toma el PDF), «Seguir escaneando» y
-  «Guardar PDF».
+  dedo, una tira con todas, herramientas para repetir, recortar, girar,
+  filtrar y borrar, el nombre del documento (que toma el PDF), y
+  «Exportar» en una hoja con las tres salidas; junto a la página con el
+  teléfono apaisado.
+- «Reiniciar», en la cámara, la revisión y la cuadrícula, empieza de
+  cero: un nombre y un diálogo donde «Cancelar el escaneo» y «Documento
+  nuevo» hacían lo mismo.
 - Iconos en los botones y en los menús de todas las pantallas.
 - Una página cambiada varias veces seguidas (girada, con otro filtro) ya
   no se hace de nuevo, ni se lee su texto, por cada cambio.

@@ -30,9 +30,13 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
 - The camera screen: the shutter in the middle, between the import and
   the last page (with the number of pages, opening the grid); with the
   phone turned sideways, the preview fits and the controls go to the sides.
-- A review of the scan: the pages one by one, slid with the finger, with
-  tools to retake, crop, rotate, filter, reorder and delete, the name of
-  the document (which the PDF takes), "Keep scanning" and "Save PDF".
+- A review of the scan: the pages one by one, slid with the finger, a
+  strip of all of them, tools to retake, crop, rotate, filter and delete,
+  the name of the document (which the PDF takes), and "Export" in a sheet
+  with the three ways out; beside the page when the phone is sideways.
+- "Start over", on the camera, the review and the grid, begins again from
+  nothing: one name and one dialog where "Cancel the scan" and "New
+  document" did the same.
 - Icons on the buttons and in the menus of every screen.
 - A page changed several times in a row (turned, its filter changed) is
   no longer made, nor its text read, again for each change.

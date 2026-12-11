@@ -13,13 +13,13 @@
     <string name="done_pages">Done (%1$d)</string>
     <string name="photo_failed">The photo could not be taken</string>
     <string name="import_failed">A picture could not be imported</string>
-    <string name="cancel_scan">Cancel the scan</string>
-    <string name="cancel_scan_title">Cancel this scan?</string>
-    <plurals name="cancel_scan_pages">
-        <item quantity="one">Its page will be deleted.</item>
-        <item quantity="other">Its %1$d pages will be deleted.</item>
+    <string name="start_over">Start over</string>
+    <string name="start_over_title">Start the scan over?</string>
+    <plurals name="start_over_pages">
+        <item quantity="one">Its page will be deleted, and its name forgotten.</item>
+        <item quantity="other">Its %1$d pages will be deleted, and its name forgotten.</item>
     </plurals>
-    <string name="cancel_scan_import">The import under way will stop.</string>
+    <string name="start_over_import">The import under way will stop.</string>
     <string name="keep_scanning">Keep scanning</string>
     <string name="importing">Importing %1$d of %2$d…</string>
     <!-- Corners -->
@@ -37,9 +37,9 @@
     <string name="save_pdf">Save as PDF…</string>
     <string name="share_pdf">Share as PDF</string>
     <string name="share_images">Share as images</string>
-    <string name="new_document">New document</string>
-    <string name="new_document_confirm">Delete every page and start a new document?</string>
-    <string name="delete_all">Delete all</string>
+    <string name="save_pdf_why">In a folder you choose</string>
+    <string name="share_pdf_why">With another app</string>
+    <string name="share_images_why">One image a page, with another app</string>
     <string name="export_done">Done</string>
     <string name="export_failed">The export failed, or some page is not ready yet</string>
     <!-- Order and selection -->
@@ -74,8 +74,8 @@
     <string name="retake">Retake</string>
     <string name="crop">Crop</string>
     <string name="filters">Filters</string>
-    <string name="reorder">Reorder</string>
-    <string name="save_pdf_short">Save PDF</string>
+    <string name="all_pages">All pages</string>
+    <string name="add_more">Add pages</string>
     <string name="apply_all">Apply to all pages</string>
     <string name="rename_title">Name of the document</string>
     <string name="rename">Rename</string>

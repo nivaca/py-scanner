@@ -2,8 +2,8 @@
 /*
  * Lo que comparten las pantallas: un icono pequeño delante del texto de un
  * botón, del tamaño y a la distancia que pide Material; las entradas de los
- * menús con su icono; los diálogos de cancelar el escaneo y de empezar un
- * documento nuevo, y el nombre de cada modo de limpieza.
+ * menús con su icono; el diálogo de reiniciar el escaneo, y el nombre de
+ * cada modo de limpieza.
  */
 package io.github.nivaca.pyscanner
 
@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -48,27 +50,19 @@ fun MenuItem(icon: ImageVector, text: String, enabled: Boolean = true, onClick: 
 )
 
 /**
- * Asks before the scan is cancelled, which cannot be taken back: [pages]
- * pages go (0: only an import stops).
+ * Asks before the scan starts over from nothing, which cannot be taken
+ * back: [pages] pages go, and the name (0: only an import stops).
  */
 @Composable
-fun CancelScanDialog(pages: Int, onDismiss: () -> Unit, onCancel: () -> Unit) = AlertDialog(
+fun StartOverDialog(pages: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.cancel_scan_title)) },
+    icon = { Icon(Icons.Filled.RestartAlt, contentDescription = null) },
+    title = { Text(stringResource(R.string.start_over_title)) },
     text = {
-        Text(if (pages > 0) pluralStringResource(R.plurals.cancel_scan_pages, pages, pages) else stringResource(R.string.cancel_scan_import))
+        Text(if (pages > 0) pluralStringResource(R.plurals.start_over_pages, pages, pages) else stringResource(R.string.start_over_import))
     },
-    confirmButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel_scan)) } },
+    confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.start_over)) } },
     dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.keep_scanning)) } },
-)
-
-// Antes de un documento nuevo, que borra el que hay
-@Composable
-fun NewDocumentDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
-    onDismissRequest = onDismiss,
-    text = { Text(stringResource(R.string.new_document_confirm)) },
-    confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete_all)) } },
-    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
 )
 
 /** The name of a mode of cleaning, as a string resource. */

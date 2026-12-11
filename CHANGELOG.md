@@ -3,7 +3,7 @@
 All notable changes to py-scanner, a scanner of documents for Android. The
 source is on [GitHub](https://github.com/nivaca/py-scanner).
 
-## Unreleased
+## 1.0 — 2026-12-11
 
 - The first version: a scanner of documents that works without the
   Internet (only other languages for the text are downloaded), made only

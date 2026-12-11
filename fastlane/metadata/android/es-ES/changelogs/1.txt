@@ -1,0 +1,2 @@
+• La primera versión: un escáner de documentos que funciona sin internet (solo se bajan otros idiomas para el texto), hecho solo con software libre, en inglés y en español.
+• La página hallada en vivo en la cámara, con el modelo de segmentación de FairScan (corrido con LiteRT) o, si el modelo no está seguro, con el método clásico de OpenCV; la foto tomada con el disparador, las teclas de volumen, o sola cuando la página se queda quieta; hasta 50 fotos importadas de la galería.

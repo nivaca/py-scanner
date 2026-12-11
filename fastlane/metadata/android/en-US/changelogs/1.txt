@@ -1,0 +1,2 @@
+• The first version: a scanner of documents that works without the Internet (only other languages for the text are downloaded), made only of free software, in English and Spanish.
+• The page found live in the camera, by FairScan's segmentation model (run with LiteRT) or, when the model is not sure, by OpenCV's classic method; the photo taken with the shutter, the volume keys, or by itself once the page is still; up to 50 photos imported from the gallery.

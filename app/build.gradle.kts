@@ -169,6 +169,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    // Los iconos de la barra de herramientas (R8 deja solo los usados)
+    implementation(libs.androidx.compose.material.icons)
 
     // The camera: preview, analysis of frames, and the photo itself
     implementation(libs.androidx.camera.camera2)

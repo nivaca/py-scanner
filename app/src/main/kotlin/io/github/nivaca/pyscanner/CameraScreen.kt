@@ -16,6 +16,7 @@ import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.net.Uri
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,6 +69,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -104,6 +106,9 @@ fun CameraScreen(vm: ScannerViewModel) {
     var granted by remember { mutableStateOf(hasCamera(context)) }
     var refused by remember { mutableStateOf(false) }
     var askCancel by remember { mutableStateOf(false) }
+    // Sin repetir la foto, de vuelta a la página
+    val stopRetake = { vm.retake?.let { vm.screen = Screen.Review(it) }; vm.retake = null }
+    BackHandler(enabled = vm.retake != null) { stopRetake() }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         granted = ok; refused = !ok
     }
@@ -126,9 +131,15 @@ fun CameraScreen(vm: ScannerViewModel) {
             Permission(refused, onAsk = { ask.launch(Manifest.permission.CAMERA) }, modifier = Modifier.align(Alignment.Center))
         }
         val gallery = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-        // Hay algo que cancelar: páginas tomadas, o una importación en curso
-        val cancellable = vm.pages.isNotEmpty() || vm.importing != null
-        val cancel = @Composable { if (cancellable) CancelButton { askCancel = true } }
+        // Hay algo que cancelar: una foto repetida, páginas tomadas, o una importación
+        val retaking = vm.retake?.let { vm.page(it) }
+        val cancellable = retaking != null || vm.pages.isNotEmpty() || vm.importing != null
+        val cancel = @Composable {
+            // Al repetir una foto, «Cancelar» deja la página como estaba
+            if (cancellable) CancelButton { if (retaking != null) stopRetake() else askCancel = true }
+        }
+        if (retaking != null) RetakeHint(vm.pages.indexOf(retaking) + 1,
+            Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = if (wide) 12.dp else 64.dp))
         val shutter = @Composable { Shutter(enabled = granted && !vm.capturing, onClick = { vm.shoot() }) }
 
         if (!wide) {
@@ -194,6 +205,14 @@ private fun CancelButton(onClick: () -> Unit) = TextButton(onClick = onClick) {
     Text(stringResource(R.string.cancel), color = Color.White)
 }
 
+// Which page the next photo replaces
+@Composable
+private fun RetakeHint(number: Int, modifier: Modifier) = Text(
+    stringResource(R.string.retake_hint, number), color = Color.Black,
+    style = MaterialTheme.typography.labelLarge,
+    modifier = modifier.background(Amber, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+)
+
 // «Importando 3 de 12…», mientras llegan las fotos de la galería
 @Composable
 private fun ImportProgress(vm: ScannerViewModel, modifier: Modifier) {
@@ -239,7 +258,7 @@ private fun LastPage(vm: ScannerViewModel) {
     BadgedBox(badge = { Badge { Text("${vm.pages.size}") } }) {
         PageThumbnail(vm, last, Modifier.size(width = 52.dp, height = 68.dp).clip(shape)
             .border(2.dp, Color.White, shape)
-            .clickable { vm.screen = Screen.Pages }
+            .clickable { vm.screen = Screen.Review(last.id) }
             .semantics { contentDescription = done; role = Role.Button })
     }
 }
@@ -320,7 +339,7 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
 
     // Cada vez que se pide una foto (disparador, tecla de volumen, automática);
     // una pedida antes de que la cámara esté lista se toma en cuanto lo está
-    var taken by remember { mutableStateOf(vm.shutter) }
+    var taken by remember { mutableIntStateOf(vm.shutter) }
     LaunchedEffect(vm.shutter, capture) {
         val c = capture ?: return@LaunchedEffect
         if (vm.shutter == taken) return@LaunchedEffect

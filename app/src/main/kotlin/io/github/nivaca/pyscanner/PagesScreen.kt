@@ -2,8 +2,7 @@
 /*
  * Las páginas del documento: la cuadrícula de todas, donde se arrastran,
  * se eligen, se borran y se ordenan, con la exportación (PDF o imágenes,
- * guardados en una carpeta o compartidos); y la vista de una sola, con su
- * modo de limpieza, el giro, el orden, las esquinas y el borrado.
+ * guardados en una carpeta o compartidos), que también usa la revisión.
  */
 package io.github.nivaca.pyscanner
 
@@ -113,29 +112,15 @@ fun PagesScreen(vm: ScannerViewModel) {
     // Las páginas que ya no están no cuentan como elegidas
     val selected = vm.selected.filter { vm.page(it) != null }.toSet()
     val selecting = selected.isNotEmpty()
-    BackHandler { if (selecting) vm.selected = emptySet() else vm.screen = Screen.Camera }
-    // Guardar en una carpeta cualquiera, también una que vigile una app de sincronización
-    val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        if (uri != null) vm.export {
-            val ok = runCatching { context.contentResolver.openOutputStream(uri)?.use { vm.writePdf(it) } ?: false }.getOrDefault(false)
-            // Un PDF a medias no se deja en la carpeta
-            if (!ok) runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
-            ok
-        }
+    // De vuelta a la página que se veía (o a la primera)
+    val back = {
+        val to = vm.viewed?.let { vm.page(it) } ?: vm.pages.firstOrNull()
+        vm.screen = to?.let { Screen.Review(it.id) } ?: Screen.Camera
     }
+    BackHandler { if (selecting) vm.selected = emptySet() else back() }
+    val savePdf = rememberSavePdf(vm)
 
-    // The last change, with a way back, while the bar is shown
-    val undo = vm.undo
-    val res = LocalResources.current
-    val undoLabel = stringResource(R.string.undo)
-    LaunchedEffect(undo) {
-        if (undo == null) return@LaunchedEffect
-        val text = if (undo.count > 0) res.getQuantityString(undo.message, undo.count, undo.count) else res.getString(undo.message)
-        val result = snackbar.showSnackbar(text, undoLabel, withDismissAction = true, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed) { stay(); vm.undo() } else if (vm.undo === undo) vm.keep()
-    }
-    // Al salir de la cuadrícula, lo borrado se borra de verdad
-    DisposableEffect(Unit) { onDispose { vm.keep() } }
+    UndoBar(vm, snackbar) { stay() }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         if (selecting) TopAppBar(
@@ -186,7 +171,7 @@ fun PagesScreen(vm: ScannerViewModel) {
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.save_pdf)) }, onClick = {
-                            menu = false; savePdf.launch(vm.baseName() + ".pdf")
+                            menu = false; savePdf()
                         })
                         DropdownMenuItem(text = { Text(stringResource(R.string.share_pdf)) }, onClick = {
                             menu = false; vm.export { sharePdf(context, vm) }
@@ -217,6 +202,25 @@ fun PagesScreen(vm: ScannerViewModel) {
     if (askBacks) BacksDialog(onDismiss = { askBacks = false }) { reversed -> askBacks = false; stay(); vm.interleave(reversed) }
 }
 
+/**
+ * The last change, with a way back, while [snackbar] shows it; [before]
+ * runs just before it is undone. On leaving the screen, what was deleted
+ * is deleted for good.
+ */
+@Composable
+fun UndoBar(vm: ScannerViewModel, snackbar: SnackbarHostState, before: () -> Unit = {}) {
+    val undo = vm.undo
+    val res = LocalResources.current
+    val undoLabel = stringResource(R.string.undo)
+    LaunchedEffect(undo) {
+        if (undo == null) return@LaunchedEffect
+        val text = if (undo.count > 0) res.getQuantityString(undo.message, undo.count, undo.count) else res.getString(undo.message)
+        val result = snackbar.showSnackbar(text, undoLabel, withDismissAction = true, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed) { before(); vm.undo() } else if (vm.undo === undo) vm.keep()
+    }
+    DisposableEffect(Unit) { onDispose { vm.keep() } }
+}
+
 // Three dots, for the menu of what else can be done
 @Composable
 private fun MoreButton(onClick: () -> Unit) {
@@ -244,7 +248,7 @@ private fun PageGrid(vm: ScannerViewModel, grid: LazyGridState, selected: Set<St
     }
 
     fun tap(id: String) {
-        if (vm.selected.any { vm.page(it) != null }) vm.toggle(id) else vm.screen = Screen.PageView(id)
+        if (vm.selected.any { vm.page(it) != null }) vm.toggle(id) else vm.screen = Screen.Review(id)
     }
 
     // The dragged page takes the place of the one under the finger
@@ -405,42 +409,22 @@ private fun BacksDialog(onDismiss: () -> Unit, onConfirm: (backsReversed: Boolea
     )
 }
 
-/** One page, large, with what can be done to it. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Saving the PDF in a folder chosen in Android's dialog, any folder, also
+ * one that a synchronising app watches. Returns what starts it.
+ */
 @Composable
-fun PageScreen(vm: ScannerViewModel, id: String) {
-    val page = vm.page(id) ?: run { vm.screen = Screen.Pages; return }
-    val index = vm.pages.indexOf(page)
-    BackHandler { vm.screen = Screen.Pages }
-
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(R.string.page_title, index + 1, vm.pages.size)) },
-            navigationIcon = { TextButton(onClick = { vm.screen = Screen.Pages }) { Text(stringResource(R.string.back)) } },
-        )
-    }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            PageThumbnail(vm, page, Modifier.weight(1f).fillMaxWidth().padding(12.dp), maxSide = 2000)
-            if (!page.found) Text(stringResource(R.string.no_outline), color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 16.dp))
-            // Los modos de limpieza
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (f in Filter.entries) {
-                    FilterChip(selected = page.filter == f, onClick = { vm.setFilter(id, f) }, label = { Text(stringResource(filterName(f))) })
-                }
-            }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { vm.screen = Screen.Corners(id) }) { Text(stringResource(R.string.corners)) }
-                OutlinedButton(onClick = { vm.rotate(id) }) { Text(stringResource(R.string.rotate)) }
-                OutlinedButton(enabled = index > 0, onClick = { vm.move(id, -1) }) { Text(stringResource(R.string.move_earlier)) }
-                OutlinedButton(enabled = index < vm.pages.size - 1, onClick = { vm.move(id, 1) }) { Text(stringResource(R.string.move_later)) }
-                // Se puede deshacer desde la cuadrícula
-                OutlinedButton(onClick = { vm.delete(listOf(id)); vm.screen = Screen.Pages }) { Text(stringResource(R.string.delete)) }
-            }
+fun rememberSavePdf(vm: ScannerViewModel): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) vm.export {
+            val ok = runCatching { context.contentResolver.openOutputStream(uri)?.use { vm.writePdf(it) } ?: false }.getOrDefault(false)
+            // Un PDF a medias no se deja en la carpeta
+            if (!ok) runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            ok
         }
     }
+    return { launcher.launch(vm.baseName() + ".pdf") }
 }
 
 fun filterName(f: Filter) = when (f) {
@@ -456,7 +440,7 @@ private fun shareDir(context: Context) = File(context.cacheDir, "share").apply {
     deleteRecursively(); mkdirs()
 }
 
-private suspend fun sharePdf(context: Context, vm: ScannerViewModel): Boolean {
+suspend fun sharePdf(context: Context, vm: ScannerViewModel): Boolean {
     val file = File(shareDir(context), vm.baseName() + ".pdf")
     if (!file.outputStream().use { vm.writePdf(it) }) return false
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
@@ -465,7 +449,7 @@ private suspend fun sharePdf(context: Context, vm: ScannerViewModel): Boolean {
     return true
 }
 
-private suspend fun shareImages(context: Context, vm: ScannerViewModel): Boolean {
+suspend fun shareImages(context: Context, vm: ScannerViewModel): Boolean {
     val dir = shareDir(context)
     val base = vm.baseName()
     val uris = withContext(Dispatchers.IO) {

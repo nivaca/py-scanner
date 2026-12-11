@@ -58,7 +58,7 @@ fun CornerEditor(vm: ScannerViewModel, id: String) {
     val image = loadImage(vm.photoFile(page), 2000)
     var corners by remember(id) { mutableStateOf(page.quad.corners) }
     var dragging by remember { mutableStateOf<Int?>(null) }
-    val done = { vm.screen = Screen.PageView(id) }
+    val done = { vm.screen = Screen.Review(id) }
     BackHandler(onBack = done)
 
     Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {

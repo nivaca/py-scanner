@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
- * Los ajustes, en las SharedPreferences de la app.
+ * Los ajustes, en las SharedPreferences de la app; también el nombre del
+ * documento en curso.
  */
 package io.github.nivaca.pyscanner
 
@@ -28,12 +29,16 @@ class Settings(context: Context) {
         private set
     var languages by mutableStateOf(prefs.getStringSet("languages", null)?.toSet() ?: setOf("eng", "spa"))
         private set
+    /** The name of the document in course ("": not given yet). */
+    var title by mutableStateOf(prefs.getString("title", "") ?: "")
+        private set
 
     fun autoCapture(on: Boolean) { autoCapture = on; prefs.edit().putBoolean("auto", on).apply() }
     fun filter(f: Filter) { filter = f; prefs.edit().putString("filter", f.name).apply() }
     fun paper(p: Paper) { paper = p; prefs.edit().putString("paper", p.name).apply() }
     fun recognise(on: Boolean) { recognise = on; prefs.edit().putBoolean("ocr", on).apply() }
     fun languages(codes: Set<String>) { languages = codes; prefs.edit().putStringSet("languages", codes).apply() }
+    fun title(name: String) { title = name; prefs.edit().putString("title", name).apply() }
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
         runCatching { enumValueOf<E>(name!!) }.getOrDefault(default)

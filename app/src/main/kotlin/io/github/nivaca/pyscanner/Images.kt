@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -45,9 +46,12 @@ fun loadImage(file: File?, maxSide: Int): ImageBitmap? {
 
 /** A page's finished image, small; a spinner while it is being made. */
 @Composable
-fun PageThumbnail(vm: ScannerViewModel, page: Page, modifier: Modifier, maxSide: Int = 400) {
+fun PageThumbnail(
+    vm: ScannerViewModel, page: Page, modifier: Modifier, maxSide: Int = 400,
+    background: Color = MaterialTheme.colorScheme.surfaceVariant,
+) {
     val image = loadImage(vm.resultFile(page), maxSide)
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+    Box(modifier.background(background), contentAlignment = Alignment.Center) {
         if (image != null) Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         if (image == null || page.id in vm.busy) CircularProgressIndicator()
     }

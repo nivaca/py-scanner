@@ -53,8 +53,12 @@ modelo duda, mira también el método clásico de OpenCV
 modelo (`PageModel`), la búsqueda en una foto (`PageFinder`) y el análisis
 de cada cuadro de la cámara (`PageAnalyzer`).
 
-La app tiene cinco pantallas: la cámara, las páginas, una página, el
-editor de esquinas y los ajustes. `ScannerViewModel` guarda el documento en
+La app tiene seis pantallas: la cámara, la revisión, las páginas, el
+editor de esquinas y los ajustes. La revisión muestra las páginas una a
+una, que se pasan con el dedo, con el nombre del documento (que da nombre
+al PDF), las herramientas de la página con icono y nombre (repetir la
+foto, recortar, girar, filtros, ordenar, borrar), «Seguir escaneando» y
+«Guardar PDF». `ScannerViewModel` guarda el documento en
 curso y hace el trabajo pesado fuera del hilo principal, dos tareas a la
 vez como mucho. Un documento es una lista de páginas (`Page`): la foto, su
 contorno, si se encontró o se puso a mano, la distancia focal, el filtro,

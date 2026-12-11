@@ -34,13 +34,17 @@ What it does
   compression of CCITT Group 4) or JPEG; shared to other apps, or saved in
   any folder, also one that a synchronising app (Nextcloud, Syncthing)
   watches.
+- **Review.** After the photos, the pages one by one, large, slid with the
+  finger, with tools to take a page again, crop it, turn it, change its
+  filter, reorder or delete it; the document's name, which the PDF takes;
+  "Keep scanning" and "Save PDF".
 - **Order.** A page touched and held is dragged to another place, or
   selected; selected pages are deleted together or taken to the start or
   the end. The whole document can be reversed, sorted by the date of the
   photos, or have its fronts and backs put together, for sheets printed on
   both sides. A deletion, or a change of the order, can be undone.
 
-Each page can also be turned and given another filter. There is no account, no cloud of its own and no limit of pages. Two
+There is no account, no cloud of its own and no limit of pages. Two
 weaknesses are known: photographs printed on a page come out too hard in
 colour, and black and white loses text printed over bands of colour; grey,
 or the original, is better for such pages.

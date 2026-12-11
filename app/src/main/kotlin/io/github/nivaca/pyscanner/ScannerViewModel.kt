@@ -36,6 +36,7 @@ import org.opencv.imgcodecs.Imgcodecs
 import org.opencv.imgproc.Imgproc
 import java.io.File
 import java.io.OutputStream
+import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -46,7 +47,8 @@ import kotlin.math.hypot
 sealed interface Screen {
     data object Camera : Screen
     data object Pages : Screen
-    data class PageView(val id: String) : Screen
+    /** The pages one by one, large, with the tools and the export. */
+    data class Review(val id: String) : Screen
     data class Corners(val id: String) : Screen
     data object Settings : Screen
 }
@@ -75,6 +77,10 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<Int?>(null)
     /** The pages chosen in the grid, by id; empty when none is. */
     var selected by mutableStateOf(setOf<String>())
+    /** The page last shown in the review, to come back to it. */
+    var viewed: String? = null
+    /** The page the next photo replaces, if one is being taken again. */
+    var retake by mutableStateOf<String?>(null)
     /** An import under way: how many photos are done, of how many. */
     var importing by mutableStateOf<Pair<Int, Int>?>(null)
         private set
@@ -192,7 +198,22 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
             found != null, focal, settings.filter, 0, taken = taken)
     }
 
-    private fun add(page: Page) {
+    private fun add(new: Page) {
+        // Una foto repetida ocupa el sitio de la anterior, con su filtro
+        val old = retake?.let { page(it) }
+        retake = null
+        if (old != null) {
+            val page = new.copy(filter = old.filter)
+            pages = pages.map { if (it.id == old.id) page else it }
+            store.save(pages)
+            store.delete(old.photo, old.result, old.words)
+            render(page)
+            screen = if (page.found) Screen.Review(page.id) else Screen.Corners(page.id)
+            return
+        }
+        val page = new
+        // El primer nombre del documento lleva la fecha en que empezó
+        if (pages.isEmpty() && settings.title.isBlank()) settings.title(defaultTitle())
         pages = pages + page
         store.save(pages)
         render(page)
@@ -208,6 +229,8 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setCorners(id: String, quad: Quad) = change(id) { it.copy(quad = quad, found = true) }
     fun setFilter(id: String, filter: Filter) = change(id) { it.copy(filter = filter) }
+    /** The same filter for every page; only those that had another are made again. */
+    fun setFilterAll(filter: Filter) = pages.filter { it.filter != filter }.forEach { setFilter(it.id, filter) }
     fun rotate(id: String) = change(id) { it.copy(rotation = (it.rotation + 90) % 360) }
 
     /** Moves a page by [by] places (−1 earlier, +1 later). */
@@ -289,6 +312,8 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     fun clear() {
         scan++
         importing = null
+        retake = null
+        settings.title("")
         keep()
         val old = pages
         pages = emptyList()
@@ -345,15 +370,25 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     /** Recognises the text again on every page (after the languages change). */
     fun recogniseAll() = pages.forEach { change(it.id) { p -> p } }
 
-    /** A file name for exports: scan-2026-12-11-1533. */
-    fun baseName(): String = "scan-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date())
+    /** The document's name, as the person sees it. */
+    val title: String get() = settings.title.ifBlank { defaultTitle() }
+
+    fun rename(name: String) = settings.title(name.trim())
+
+    // «Scan Dec 11, 2026», con la fecha en el idioma del teléfono
+    private fun defaultTitle() = getApplication<Application>().getString(
+        R.string.default_title, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date()))
+
+    /** A file name for exports, from the title: what no folder accepts becomes "-". */
+    fun baseName(): String = title.replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "-").trim().take(100)
+        .ifBlank { "scan-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(Date()) }
 
     /** Writes the document as a PDF to [out]; false if some page is not ready. */
     suspend fun writePdf(out: OutputStream): Boolean = withContext(work) {
         val ready = pages.map { it to resultFile(it) }
         if (ready.any { it.second?.isFile != true }) return@withContext false
         val longPt = settings.paper.longSideMm * PdfWriter.PT_PER_MM
-        PdfWriter(out, baseName()).use { pdf ->
+        PdfWriter(out, title).use { pdf ->
             for ((page, file) in ready) {
                 val mat = Imgcodecs.imread(file!!.path, if (page.filter.grey) Imgcodecs.IMREAD_GRAYSCALE else Imgcodecs.IMREAD_COLOR)
                 val image = PdfImages.of(mat)

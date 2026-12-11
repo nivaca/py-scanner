@@ -56,7 +56,8 @@ fun SettingsScreen(vm: ScannerViewModel) {
     var changed by remember { mutableStateOf(false) }
     val leave = {
         if (changed && settings.recognise) vm.recogniseAll()
-        vm.screen = if (vm.pages.isEmpty()) Screen.Camera else Screen.Pages
+        // Los ajustes se abren desde la cámara, y a ella vuelven
+        vm.screen = Screen.Camera
     }
     BackHandler(onBack = leave)
 

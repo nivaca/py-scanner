@@ -20,9 +20,9 @@ import androidx.compose.ui.platform.LocalContext
 private val Teal = Color(0xFF00897B)
 private val TealLight = Color(0xFF4DB6AC)
 
+/** The app's colours; [dark] forces the dark ones (the camera and the review are always dark). */
 @Composable
-fun ScannerTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun ScannerTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val context = LocalContext.current
     val colors = when {
         // Colores dinámicos, desde Android 12

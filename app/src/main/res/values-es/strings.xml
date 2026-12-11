@@ -72,10 +72,20 @@
     <string name="order_changed">El orden cambió</string>
     <string name="undo">Deshacer</string>
     <!-- Una página -->
+    <!-- Revisión -->
+    <string name="default_title">Escaneo %1$s</string>
+    <string name="retake">Repetir</string>
+    <string name="crop">Recortar</string>
+    <string name="filters">Filtros</string>
+    <string name="reorder">Ordenar</string>
+    <string name="save_pdf_short">Guardar PDF</string>
+    <string name="apply_all">Aplicar a todas</string>
+    <string name="rename_title">Nombre del documento</string>
+    <string name="rename">Cambiar</string>
+    <string name="retake_hint">La próxima foto reemplaza la página %1$d</string>
     <string name="page_title">Página %1$d de %2$d</string>
     <string name="back">Atrás</string>
     <string name="no_outline">No se encontró ninguna página en la foto: ajuste sus esquinas.</string>
-    <string name="corners">Esquinas</string>
     <string name="rotate">Girar</string>
     <string name="move_earlier">Antes</string>
     <string name="move_later">Después</string>

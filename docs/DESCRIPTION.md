@@ -7,7 +7,7 @@ up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
 from py-tagger. It is still being made, and the current one is 1.0. Here I
-explain how it was made, in nine stages so far.
+explain how it was made, in ten stages so far.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -460,6 +460,45 @@ waiting to be made are skipped. While photos come from the gallery, a
 line above the shutter says how far it has got ("Importing 3 of 12…").
 
 
+10. Reviewing the scan
+----------------------
+
+Between the camera and the grid there was only the view of a single
+page, reached from the grid, with a row of buttons in words. I wanted one
+screen where the scan is looked over page by page, right after the
+photos, and from which it is saved. The camera's thumbnail now leads
+there, to the last page taken.
+
+The screen is dark, like the camera. The page fills the middle, as large
+as it fits, and the others are reached by sliding it sideways; a label
+below says which page it is, of how many. Above are the way back to the
+camera, the name of the document and the sharing of the PDF. The name is
+new: "Scan" and the date the first page was taken, in the phone's
+language, until it is touched and changed. It becomes the name of the PDF
+file and its title inside the PDF, and characters that no folder accepts
+become hyphens.
+
+Below the page is a row of tools, each an icon with its name. "Retake"
+goes back to the camera, which says in a yellow label which page the next
+photo replaces; the new photo takes the old one's place and keeps its
+filter, and "Cancel" or the back key leave the page as it was. "Crop"
+opens the corner editor of stage 5, "Rotate" turns the page, "Filters"
+shows the cleaning modes, with a button that gives every page the same,
+"Reorder" opens the grid of stage 9, and "Delete" deletes the page, with
+the bar to undo it. Deleting the only page would delete the whole scan,
+so then the app asks first. At the bottom, "Keep scanning" returns to the
+camera, and "Save PDF" opens Android's dialog to save; the arrow beside
+it gives the other exports, to share the PDF or the images, and the
+start of a new document.
+
+The icons are those of Material Design, from the library of extended
+icons of Compose, under the Apache License 2.0; R8 keeps in the APK only
+the few that are used. With this screen two old faults of the dark
+screens came to light, since the clock and the icons of the system bar
+were drawn dark over them. Now the camera, the review and the corner
+editor ask for them in light colours.
+
+
 Testing
 -------
 
@@ -531,7 +570,11 @@ undone; the order reversed, sorted by date and put together as fronts and
 backs, each checked in the index of the document; and a page deleted from
 its own view, whose files went when the bar closed. The `draganddrop`
 command of adb does not hold before it moves, so the drags were sent as
-single touch events: down, a pause, the moves and up.
+single touch events: down, a pause, the moves and up. The review was
+tried on three imported pages: the pages slid, the filters, a name typed
+and the PDF saved under it ("Kant Genius and Artist.pdf", with that
+title inside, for `pdfinfo`), a page taken again with the shutter, which
+kept its place, and a deletion undone.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
 py-scanner has 80 files of its own (code, resources, icons, build files,

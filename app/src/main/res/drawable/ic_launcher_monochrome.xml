@@ -1,0 +1,11 @@
+<!-- El icono de py-scanner (icons/py-scanner.svg) sin su cuadro de fondo, en un solo color, para los iconos temáticos de Android 13; reducido para
+     que quepa en la zona segura del icono adaptable. Las líneas de texto son huecos en la página. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+    android:viewportWidth="256" android:viewportHeight="256">
+    <group android:scaleX="0.62" android:scaleY="0.62" android:pivotX="128" android:pivotY="128">
+        <path android:fillColor="#ffffff" android:fillType="evenOdd"
+            android:pathData="M94,80h68v96h-68z M106,98h44v8h-44z M106,116h44v8h-44z M106,134h44v8h-44z M106,152h28v8h-28z" />
+        <path android:strokeColor="#ffffff" android:strokeWidth="12" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M60,96V60H96 M160,60H196V96 M196,160V196H160 M96,196H60V160" />
+    </group>
+</vector>

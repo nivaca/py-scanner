@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The icon of py-scanner: a page with lines of text, inside the four corner marks of a viewfinder. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#00695c"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M94,80h68v96h-68z M106,98h44v8h-44z M106,116h44v8h-44z M106,134h44v8h-44z M106,152h28v8h-28z"/>
+  <path fill="none" stroke="#ffca28" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M60,96V60H96 M160,60H196V96 M196,160V196H160 M96,196H60V160"/>
+</svg>

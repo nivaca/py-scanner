@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Las versiones de los plugins y las bibliotecas, en un solo lugar.
+# Each one stays a little behind the newest, so that F-Droid's build
+# server already knows it.
+
+[versions]
+agp = "9.5.2"
+kotlin = "2.4.21"
+composeBom = "2026.11.01"
+activityCompose = "1.13.0"
+lifecycle = "2.11.0"
+camerax = "1.6.2"
+# La que F-Droid ya compila en otros escáneres: su receta de FairScan 2.5
+# (fdroiddata, metadata/org.fairscan.app.yml) la toma tal cual de Maven Central
+opencv = "4.12.0"
+# OpenCV for the desktop JVM, only for the tests of :imageprocessing
+# (openpnp publishes nothing newer than 4.9)
+opencvJvm = "4.9.0-0"
+junit = "4.13.2"
+
+[libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+opencv-android = { module = "org.opencv:opencv", version.ref = "opencv" }
+opencv-jvm = { module = "org.openpnp:opencv", version.ref = "opencvJvm" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

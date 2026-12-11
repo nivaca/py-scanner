@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name" translatable="false">py-scanner</string>
+    <!-- Permission -->
+    <string name="camera_why">py-scanner needs the camera to photograph pages. The photos stay on this phone.</string>
+    <string name="allow_camera">Allow the camera</string>
+    <string name="open_settings">Open the app\'s settings</string>
+    <!-- Status line, at the bottom -->
+    <string name="opencv_ready">OpenCV %1$s ready</string>
+    <string name="opencv_missing">OpenCV could not be loaded</string>
+</resources>

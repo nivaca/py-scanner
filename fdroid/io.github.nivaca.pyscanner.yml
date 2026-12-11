@@ -1,0 +1,29 @@
+Categories:
+  - Office
+License: GPL-3.0-or-later
+AuthorName: Nicolas Vaughan
+AuthorEmail: nicolasvaughan@proton.me
+SourceCode: https://github.com/nivaca/py-scanner
+IssueTracker: https://github.com/nivaca/py-scanner/issues
+Changelog: https://github.com/nivaca/py-scanner/blob/HEAD/CHANGELOG.md
+
+AutoName: py-scanner
+
+RepoType: git
+Repo: https://github.com/nivaca/py-scanner.git
+Binaries: https://github.com/nivaca/py-scanner/releases/download/v%v/py-scanner-%v.apk
+
+Builds:
+  - versionName: '1.0'
+    versionCode: 1
+    commit: v1.0
+    subdir: app
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: 58cb9fd8d6a9b846278db3eab2bdd79c445e3e0d9657c907da498074fbc82b48
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: '1.0'
+CurrentVersionCode: 1

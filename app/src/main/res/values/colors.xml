@@ -1,0 +1,4 @@
+<resources>
+    <!-- el fondo del icono -->
+    <color name="launcher_background">#00695c</color>
+</resources>

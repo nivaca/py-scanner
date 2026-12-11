@@ -1,0 +1,4 @@
+<resources>
+    <!-- Con el tema oscuro del sistema, la ventana arranca oscura -->
+    <style name="Theme.PyScanner" parent="android:Theme.Material.NoActionBar" />
+</resources>

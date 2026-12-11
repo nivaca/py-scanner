@@ -1,0 +1,179 @@
+py-scanner
+==========
+
+Una app de Android que convierte páginas en archivos PDF con la cámara del
+teléfono: encuentra la página en la foto, la endereza, la limpia y vuelve
+buscable su texto, todo en el teléfono, sin mandar nada a ninguna parte.
+
+*Read in English: [README.md](README.md).*
+
+**Estado:** la app está en construcción y todavía no tiene ninguna versión
+publicada. Lo que hay ahora es la base sobre la que se levanta lo demás: la
+vista de la cámara, OpenCV funcionando dentro de la app, la geometría del
+contorno de una página y su enderezado, con sus pruebas, y las
+herramientas para compilarla, firmarla y publicarla. Más abajo va el plan
+de lo que sigue.
+
+
+El plan
+-------
+
+- **Captura.** El contorno de la página, en vivo, sobre la imagen de la
+  cámara, estable de un cuadro a otro; la foto se toma sola cuando la
+  página está quieta, o con el disparador (también con las teclas de
+  volumen); varias páginas en un mismo documento; fotos importadas de la
+  galería.
+- **Encontrar la página.** Una pequeña red neuronal que distingue el papel
+  de lo que lo rodea (el modelo de segmentación de FairScan, bajo la GPL),
+  y el método clásico de OpenCV (bordes y contornos) cuando la red no está
+  segura. Las cuatro esquinas siempre se pueden mover a mano, con una lupa.
+- **Limpieza.** La página enderezada, con sus proporciones reales; sin
+  sombras ni el color de la luz; en color, en gris, en blanco y negro, y un
+  modo para pizarras.
+- **Texto.** El reconocimiento del texto con Tesseract, en el teléfono. El
+  inglés y el español vienen con la app; los demás idiomas se descargan
+  cuando se piden, y cada archivo se comprueba contra una suma conocida. El
+  texto va en el PDF como una capa invisible, para buscarlo y copiarlo.
+- **Salida.** PDF de varias páginas (las de blanco y negro, pequeñas, con
+  la compresión de fax CCITT Grupo 4) o JPEG; se comparte con otras apps o
+  se guarda en cualquier carpeta, también en una que vigile una app de
+  sincronización (Nextcloud, Syncthing).
+
+No habrá cuenta, ni nube propia, ni límite de páginas.
+
+
+Instalación
+-----------
+
+Necesitará Android 10 o más nuevo y un teléfono con procesador ARM (como
+casi todos). Usa la cámara, e internet solo para descargar los datos de un
+idioma para el reconocimiento de texto, cuando se pida. Cuando haya una
+versión, su APK firmado estará en las
+[versiones de GitHub](https://github.com/nivaca/py-scanner/releases) y en
+mi repositorio de F-Droid (`https://nivaca.codeberg.page/fdroid/repo`).
+
+
+Compilación
+-----------
+
+Necesita un JDK (17 o más nuevo) y el SDK de Android con la plataforma 37.2
+(las bibliotecas de AndroidX más nuevas piden compilar con ella; la app
+sigue apuntando a Android 16, la API 36). No tiene código nativo propio:
+OpenCV viene ya compilado de Maven Central. Escriba la ruta del SDK en
+`local.properties` (`sdk.dir=/home/yo/Android/Sdk`), o defina
+`ANDROID_HOME`. Con un teléfono conectado y la depuración USB activa, o con
+un emulador en marcha:
+
+    ./gradlew installDebug
+    adb shell am start -n io.github.nivaca.pyscanner/.MainActivity
+
+La versión debug lleva también el OpenCV para x86_64, para que funcione en
+el emulador; la versión release lleva solo las dos de ARM, y pesa unos
+20 MB.
+
+El código está en dos partes. `app/` es la app de Android (Kotlin, Jetpack
+Compose, CameraX). `imageprocessing/` es el tratamiento de las imágenes, en
+Kotlin para la JVM, con la API de Java de OpenCV y nada de Android, para
+que sus pruebas corran en el ordenador, con el OpenCV de escritorio.
+`tools/test.sh` corre todas las pruebas a la vez: las de las dos partes, en
+la JVM, y las de las herramientas de publicación, en Python.
+
+
+Versiones y firmas
+------------------
+
+`./gradlew assembleRelease` hace el APK release, reducido con R8, y lo copia a
+`dist/py-scanner-VERSIÓN.apk`, en lugar de los anteriores. Solo sale firmado
+si en la raíz del proyecto existe el archivo `keystore.properties`, con las
+claves `storeFile`, `storePassword`, `keyAlias` y `keyPassword`; ni la clave
+ni ese archivo están en git. Sin ellos, el APK release sale sin firmar, como
+en el servidor de compilación de F-Droid.
+
+La copia de `dist/` lleva también una firma OpenPGP,
+`dist/py-scanner-VERSIÓN.apk.asc`, si gpg tiene la clave secreta del proyecto
+(la de todos mis programas; su mitad pública es
+[GPG-KEY-py-scanner.asc](GPG-KEY-py-scanner.asc)). La variable
+`PY_SCANNER_GPG_KEY` nombra otra clave; sin la clave, la compilación lo dice
+y deja solo la firma de Android. Para comprobar una versión:
+
+    gpg --import GPG-KEY-py-scanner.asc
+    gpg --verify py-scanner-VERSIÓN.apk.asc py-scanner-VERSIÓN.apk
+    gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS
+    apksigner verify --print-certs py-scanner-VERSIÓN.apk
+
+El SHA-256 del certificado de Android es
+`58cb9fd8d6a9b846278db3eab2bdd79c445e3e0d9657c907da498074fbc82b48`.
+
+Una versión nueva se publica con una orden, después de escribir lo nuevo
+bajo `## Unreleased` en `CHANGELOG.md` y `## Sin publicar` en
+`CHANGELOG_es.md`:
+
+    python3 tools/release.py [--version X.Y] [--dry-run] [--yes]
+
+Primero corre todas las pruebas, y se detiene si alguna falla. Sube
+`versionCode` y `versionName` (de 1.0 a 1.1, salvo que `--version` diga
+otra cosa; la primera vez publica la versión escrita en
+`app/build.gradle.kts`), pone en esas dos secciones la versión y la fecha
+de hoy, pone la versión en `docs/` y escribe las notas para las tiendas.
+Confirma los cambios (`vX.Y`), firma la etiqueta y compila el APK firmado
+desde la etiqueta, como lo necesita F-Droid; si la compilación falla,
+deshace la confirmación y la etiqueta. Escribe `build/release/SHA256SUMS`
+y su firma `SHA256SUMS.asc`, y comprueba cada firma, y la de la etiqueta,
+como lo haría quien baja la versión, con solo la clave pública; si alguna
+falla, no publica nada. Luego sube `main` y la etiqueta a `origin`
+(GitHub), crea allí la versión con el APK, `SHA256SUMS`, sus `.asc` y la
+clave pública, con notas sacadas del registro de cambios, pone el APK en mi
+repositorio de F-Droid y publica en Zenodo el código de la etiqueta.
+Pregunta antes de cambiar nada, y `--dry-run` solo dice lo que haría.
+Necesita `gh`, `gpg` con la clave del proyecto, un `main` limpio y
+`keystore.properties`. Si se detiene después de etiquetar, al correrlo de
+nuevo publica lo que falte, y una versión que GitHub dejó como borrador
+recibe sus archivos y se publica. Al final borra `build/release/` y
+`build/zenodo/`, porque GitHub y Zenodo ya tienen esos archivos; en
+`dist/` quedan solo el APK y su firma.
+
+A las bibliotecas nativas nunca se les quitan los símbolos, en ninguna
+máquina: Gradle los quita solo donde encuentra su propio NDK, así que el
+APK dependería de la máquina que lo compiló, y la compilación de F-Droid
+no coincidiría con la publicada.
+
+
+F-Droid
+-------
+
+La descripción, el icono y, más adelante, las capturas y las notas de cada
+versión para F-Droid están en `fastlane/metadata/android/` (en inglés y en
+español). La receta de compilación para el repositorio de F-Droid es
+`fdroid/io.github.nivaca.pyscanner.yml`: compila la etiqueta `vVERSIÓN`
+desde la carpeta `app` y encuentra las versiones nuevas por sus etiquetas.
+`tools/check_reproducible.py [VERSIÓN]` comprueba, como lo haría F-Droid,
+que la etiqueta se compila de nuevo en el APK de la versión, salvo la
+firma.
+
+
+Documentación
+-------------
+
+- Cómo se hizo: [docs/DESCRIPCIÓN_es.md](docs/DESCRIPCIÓN_es.md) (en
+  inglés, [docs/DESCRIPTION.md](docs/DESCRIPTION.md)).
+- El software libre que usa, y los escáneres libres que se estudiaron antes
+  de escribirla: [docs/TERCEROS_es.md](docs/TERCEROS_es.md).
+- Los cambios de cada versión: [CHANGELOG_es.md](CHANGELOG_es.md).
+
+
+Licencia
+--------
+
+py-scanner es software libre: puede redistribuirlo y modificarlo bajo los
+términos de la Licencia Pública General de GNU publicada por la Free
+Software Foundation, ya sea la versión 3 de la licencia o (a su elección)
+cualquier versión posterior (`GPL-3.0-or-later`; véase [LICENSE](LICENSE)).
+
+El APK lleva también [OpenCV](https://opencv.org) 4.12.0, © el equipo de
+OpenCV y colaboradores, las bibliotecas de AndroidX (Jetpack Compose,
+CameraX, Activity, Lifecycle), © Google y el Android Open Source Project, y
+la [biblioteca estándar de Kotlin](https://kotlinlang.org), © JetBrains y
+colaboradores, todas bajo la licencia Apache 2.0. Los textos completos de
+ambas licencias están en [`LICENSES/`](LICENSES) y dentro del APK.
+
+Nicolas Vaughan, nicolasvaughan@proton.me

@@ -1,0 +1,9 @@
+<resources>
+    <!-- El permiso -->
+    <string name="camera_why">py-scanner necesita la cámara para fotografiar las páginas. Las fotos se quedan en este teléfono.</string>
+    <string name="allow_camera">Permitir la cámara</string>
+    <string name="open_settings">Abrir los ajustes de la app</string>
+    <!-- La línea de estado, abajo -->
+    <string name="opencv_ready">OpenCV %1$s listo</string>
+    <string name="opencv_missing">No se pudo cargar OpenCV</string>
+</resources>

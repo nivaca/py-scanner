@@ -1,0 +1,13 @@
+<p>py-scanner convierte papel en archivos PDF con la cámara del teléfono. Está en construcción: esta versión muestra la cámara y es la base sobre la que se levanta el escáner.</p>
+
+<p>El plan:</p>
+<ul>
+<li>El contorno de la página, en vivo, sobre la imagen de la cámara; la foto tomada sola cuando la página está quieta; varias páginas en un documento; fotos de la galería.</li>
+<li>La página encontrada por una pequeña red neuronal, con el método clásico de OpenCV cuando la red duda; las esquinas se pueden mover a mano.</li>
+<li>La página enderezada con sus proporciones reales, sin sombras, en color, gris o blanco y negro, y un modo para pizarras.</li>
+<li>El texto reconocido en el teléfono con Tesseract (inglés y español incluidos, los demás idiomas descargados cuando se pidan) y puesto en el PDF, para buscarlo y copiarlo.</li>
+<li>PDF o JPEG, compartidos o guardados en cualquier carpeta.</li>
+<li>En inglés y en español; claro y oscuro.</li>
+</ul>
+
+<p>Sin cuenta, sin nube propia, sin límite de páginas, sin rastreadores. Usa internet solo para descargar los datos de un idioma, cuando se pida. Es software libre, bajo la Licencia Pública General de GNU, versión 3 o posterior.</p>

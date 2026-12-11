@@ -1,0 +1,4 @@
+<resources>
+    <!-- The window's own theme, before Compose draws: light, without an action bar -->
+    <style name="Theme.PyScanner" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

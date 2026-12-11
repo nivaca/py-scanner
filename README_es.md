@@ -35,9 +35,13 @@ Lo que hace
   la compresión de fax CCITT Grupo 4) o JPEG; se comparte con otras apps o
   se guarda en cualquier carpeta, también en una que vigile una app de
   sincronización (Nextcloud, Syncthing).
+- **Orden.** Una página mantenida pulsada se arrastra a otro sitio, o
+  queda elegida; las elegidas se borran juntas o se llevan al principio o
+  al final. El documento entero se puede invertir, ordenar por la fecha de
+  las fotos o intercalar sus anversos y reversos, para hojas impresas por
+  las dos caras. Un borrado, o un cambio del orden, se puede deshacer.
 
-Las páginas se pueden girar, mover, borrar y cambiar de filtro, una por
-una. No hay cuenta, ni nube propia, ni límite de páginas. Hay dos
+Cada página se puede, además, girar y cambiar de filtro. No hay cuenta, ni nube propia, ni límite de páginas. Hay dos
 debilidades conocidas: las fotografías impresas en una página salen
 demasiado duras en color, y el blanco y negro pierde el texto impreso sobre
 franjas de color; para esas páginas es mejor el gris, o el original.

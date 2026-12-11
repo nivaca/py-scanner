@@ -174,6 +174,8 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
+    // La fecha y la focal de las fotos importadas (ya venía con CameraX)
+    implementation(libs.androidx.exifinterface)
 
     // OpenCV for Android (Java API and native library), the one that
     // :imageprocessing is compiled against

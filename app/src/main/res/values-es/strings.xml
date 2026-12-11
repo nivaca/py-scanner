@@ -33,6 +33,34 @@
     <string name="delete_all">Borrar todo</string>
     <string name="export_done">Hecho</string>
     <string name="export_failed">La exportación falló, o alguna página no está lista todavía</string>
+    <!-- Orden y selección -->
+    <string name="order">Orden</string>
+    <string name="select_pages">Seleccionar páginas</string>
+    <string name="reverse_order">Invertir el orden</string>
+    <string name="by_date">Por fecha de la foto</string>
+    <string name="fronts_backs">Anversos y reversos…</string>
+    <string name="fronts_backs_title">Anversos y reversos</string>
+    <string name="fronts_backs_why">La primera mitad de las páginas son los anversos de las hojas, y la segunda mitad sus reversos. Se intercalan: anverso 1, reverso 1, anverso 2, reverso 2…</string>
+    <string name="backs_reversed">Los reversos van de la última hoja a la primera (se le dio la vuelta al montón)</string>
+    <string name="backs_in_order">Los reversos van de la primera hoja a la última</string>
+    <string name="put_together">Intercalar</string>
+    <string name="order_hint">Mantenga pulsada una página para arrastrarla a otro sitio o para seleccionarla.</string>
+    <plurals name="selected_title">
+        <item quantity="one">%1$d seleccionada</item>
+        <item quantity="many">%1$d seleccionadas</item>
+        <item quantity="other">%1$d seleccionadas</item>
+    </plurals>
+    <string name="select_all">Seleccionar todas</string>
+    <string name="move_to_start">Llevar al principio</string>
+    <string name="move_to_end">Llevar al final</string>
+    <string name="more">Más</string>
+    <plurals name="pages_deleted">
+        <item quantity="one">Se borró %1$d página</item>
+        <item quantity="many">Se borraron %1$d páginas</item>
+        <item quantity="other">Se borraron %1$d páginas</item>
+    </plurals>
+    <string name="order_changed">El orden cambió</string>
+    <string name="undo">Deshacer</string>
     <!-- Una página -->
     <string name="page_title">Página %1$d de %2$d</string>
     <string name="back">Atrás</string>
@@ -42,7 +70,6 @@
     <string name="move_earlier">Antes</string>
     <string name="move_later">Después</string>
     <string name="delete">Borrar</string>
-    <string name="delete_confirm">¿Borrar esta página?</string>
     <string name="filter_color">Color</string>
     <string name="filter_grey">Gris</string>
     <string name="filter_bw">Blanco y negro</string>

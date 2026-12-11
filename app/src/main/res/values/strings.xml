@@ -33,6 +33,32 @@
     <string name="delete_all">Delete all</string>
     <string name="export_done">Done</string>
     <string name="export_failed">The export failed, or some page is not ready yet</string>
+    <!-- Order and selection -->
+    <string name="order">Order</string>
+    <string name="select_pages">Select pages</string>
+    <string name="reverse_order">Reverse the order</string>
+    <string name="by_date">By date of the photo</string>
+    <string name="fronts_backs">Fronts and backs…</string>
+    <string name="fronts_backs_title">Fronts and backs</string>
+    <string name="fronts_backs_why">The first half of the pages are the fronts of the sheets, and the second half their backs. They are put together: front 1, back 1, front 2, back 2…</string>
+    <string name="backs_reversed">The backs go from the last sheet to the first (the stack was turned over)</string>
+    <string name="backs_in_order">The backs go from the first sheet to the last</string>
+    <string name="put_together">Put together</string>
+    <string name="order_hint">Touch and hold a page to drag it to another place, or to select it.</string>
+    <plurals name="selected_title">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="select_all">Select all</string>
+    <string name="move_to_start">Move to the start</string>
+    <string name="move_to_end">Move to the end</string>
+    <string name="more">More</string>
+    <plurals name="pages_deleted">
+        <item quantity="one">%1$d page deleted</item>
+        <item quantity="other">%1$d pages deleted</item>
+    </plurals>
+    <string name="order_changed">The order changed</string>
+    <string name="undo">Undo</string>
     <!-- One page -->
     <string name="page_title">Page %1$d of %2$d</string>
     <string name="back">Back</string>
@@ -42,7 +68,6 @@
     <string name="move_earlier">Earlier</string>
     <string name="move_later">Later</string>
     <string name="delete">Delete</string>
-    <string name="delete_confirm">Delete this page?</string>
     <string name="filter_color">Colour</string>
     <string name="filter_grey">Grey</string>
     <string name="filter_bw">Black and white</string>

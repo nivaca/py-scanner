@@ -18,7 +18,9 @@ reconocido en el teléfono, en inglés, en español y en los idiomas que se
 descarguen, y guardado en el PDF como una capa invisible. La salida: PDF o
 JPEG, compartidos o guardados en cualquier carpeta. Y una lista de lo que
 no debe haber: cuenta, nube propia, límite de páginas, rastreadores, copia
-de seguridad en la nube de documentos que pueden ser privados.
+de seguridad en la nube de documentos que pueden ser privados. Más tarde
+se sumó un quinto grupo, el orden de las páginas: moverlas, elegir varias,
+borrarlas con la posibilidad de deshacerlo y ordenar el documento entero.
 
 Antes de escribir código se estudiaron siete escáneres libres para
 Android: FairScan (GPL 3), MakeACopy (Apache 2.0), OSS Document Scanner
@@ -56,8 +58,10 @@ editor de esquinas y los ajustes. `ScannerViewModel` guarda el documento en
 curso y hace el trabajo pesado fuera del hilo principal, dos tareas a la
 vez como mucho. Un documento es una lista de páginas (`Page`): la foto, su
 contorno, si se encontró o se puso a mano, la distancia focal, el filtro,
-el giro, y la página ya hecha con sus palabras; `DocumentStore` lo guarda
-en disco. `PageProcessor` hace cada página: proporciones reales
+el giro, la fecha de la foto, y la página ya hecha con sus palabras;
+`DocumentStore` lo guarda en disco. El orden se cambia en la cuadrícula de
+las páginas (`PagesScreen`), con funciones puras de `Order.kt`, y el
+último cambio queda guardado en `ScannerViewModel` para deshacerlo. `PageProcessor` hace cada página: proporciones reales
 (`Proportions`), enderezado (`Perspective`), limpieza (`Enhance`) y giro.
 `PdfWriter` escribe el PDF, `CcittG4` comprime las páginas en blanco y
 negro, `Ocr` reconoce el texto con Tesseract y `Settings` guarda el filtro
@@ -87,9 +91,9 @@ Está escrita en Kotlin 2.4, con el Android Gradle Plugin 9.5 y Gradle 9.9.
 Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
-documentación y el envoltorio de Gradle, son 78 archivos propios y unas
-7550 líneas: 1850 de Kotlin en la app, 1580 en el tratamiento de imágenes
-(320 de FairScan), 980 en sus pruebas y 2220 en las herramientas de
+documentación y el envoltorio de Gradle, son 80 archivos propios y unas
+8100 líneas: 2270 de Kotlin en la app, 1580 en el tratamiento de imágenes
+(320 de FairScan), 1050 en sus pruebas y 2220 en las herramientas de
 publicación.
 
 ### Encontrar la página
@@ -138,6 +142,19 @@ Las fotos y las páginas hechas van a la carpeta privada de la app, con un
 no usa ninguna página se borran al cambiarla y al abrir la app, nunca
 mientras otro trabajo escribe.
 
+### El orden de las páginas
+
+Una página mantenida pulsada se arrastra a otro sitio, y cerca de los
+bordes la cuadrícula se desplaza sola. Compose no trae arrastre en sus
+cuadrículas; el de la app se escribió tras leer el ejemplo de AndroidX
+(`LazyGridDragAndDropDemo.kt`, Apache 2.0), pero sigue al dedo y no al
+centro de la página. Soltada sin moverla, la página queda elegida; las
+elegidas se borran juntas o van al principio o al final. El documento se
+invierte, se ordena por la fecha de la foto (en las importadas, la de la
+EXIF, con su zona horaria) o intercala anversos y reversos, estos al
+revés si se le dio la vuelta al montón. Borrar no pregunta: una barra
+ofrece deshacerlo, y los archivos se van cuando se cierra.
+
 ### El tamaño del APK
 
 Android guarda sin comprimir las bibliotecas nativas, y la primera
@@ -150,7 +167,7 @@ no dependa de la máquina, la compilación los conserva siempre.
 
 ## Validación
 
-Hay 64 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+Hay 70 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
 en un teléfono o el emulador. 39 son del tratamiento de imágenes, en la
 JVM: seis de la geometría (el orden de las esquinas en sus 24
 permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
@@ -163,7 +180,9 @@ focal estimada); tres de la limpieza (papel blanco y texto oscuro pese a
 una sombra y una luz amarilla); tres de la foto automática; tres de la
 compresión de fax, que el lector de TIFF de Java debe devolver píxel a
 píxel; y tres del PDF. Cuatro son de los recursos de la app (los textos y
-los plurales en los dos idiomas, los apóstrofos, las licencias) y 21 de
+los plurales en los dos idiomas, los apóstrofos, las licencias), seis del
+orden de las páginas (mover, llevar al principio o al final, intercalar
+anversos y reversos, leer las fechas de la EXIF) y 21 de
 `tools/zenodo.py`. La prueba en el dispositivo corre el modelo de verdad:
 en el emulador, las esquinas salieron a 1,2 píxeles de su sitio, con
 confianza 0,98, en 124 ms.
@@ -179,14 +198,17 @@ La app se probó además en el emulador (Android 16, x86_64): fotos con el
 disparador y con la tecla de volumen; el editor de esquinas, abierto solo
 ante una foto sin página; tres fotos importadas de la galería; los filtros;
 un PDF guardado con el diálogo de Android, sin errores para `qpdf --check`
-y con su texto recuperado por `pdftotext`; el menú de compartir; y el
-francés bajado desde los ajustes. Allí aparecieron y se corrigieron cuatro
-fallos: una foto girada dos veces (OpenCV aplicaba el giro de la EXIF y
+y con su texto recuperado por `pdftotext`; el menú de compartir; el francés
+bajado desde los ajustes; y el orden de seis páginas, arrastradas,
+elegidas, borradas y recuperadas, invertidas, ordenadas por fecha e
+intercaladas, cada vez comprobado en el índice del documento. Allí
+aparecieron y se corrigieron cinco fallos: una foto girada dos veces (OpenCV aplicaba el giro de la EXIF y
 luego la app el de CameraX), una pulsación de volumen perdida antes de que
 la cámara estuviera lista, una página cuyo archivo se borró mientras se
 escribía, y, solo en la versión release, un PDF sin páginas, porque R8
 había movido de paquete la clase que buscaba la fuente por una ruta
-relativa.
+relativa; y la cuadrícula, que al invertir el orden saltaba al final
+siguiendo a la página que estaba arriba.
 
 ## Plataforma
 

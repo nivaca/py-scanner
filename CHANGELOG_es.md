@@ -25,3 +25,8 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
 - El texto reconocido con Tesseract, en inglés, en español y en otros 124
   idiomas que se bajan al elegirlos y se comprueban por su SHA-256, puesto
   en el PDF como una capa invisible.
+- El orden de las páginas: una página arrastrada a otro sitio; varias
+  elegidas, para borrarlas juntas o llevarlas al principio o al final; el
+  documento invertido, ordenado por la fecha de las fotos o con sus
+  anversos y reversos intercalados; un borrado o un cambio del orden
+  deshecho desde una barra al pie.

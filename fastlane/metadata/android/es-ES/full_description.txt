@@ -6,6 +6,7 @@
 <li>La página encontrada por una pequeña red neuronal, con el método clásico de OpenCV cuando la red duda; las esquinas se pueden mover a mano.</li>
 <li>La página enderezada con sus proporciones reales, sin sombras, en color, gris o blanco y negro, y un modo para pizarras.</li>
 <li>El texto reconocido en el teléfono con Tesseract (inglés y español incluidos, los demás idiomas descargados cuando se pidan) y puesto en el PDF, para buscarlo y copiarlo.</li>
+<li>Las páginas se arrastran a su orden, se eligen para borrar o mover varias, se ordenan por fecha o intercalan anversos y reversos; un borrado se puede deshacer.</li>
 <li>PDF (A4 o carta) o imágenes, compartidos o guardados en cualquier carpeta.</li>
 <li>En inglés y en español; claro y oscuro.</li>
 </ul>

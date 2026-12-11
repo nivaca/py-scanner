@@ -3,19 +3,20 @@
  * El estado de la app: el documento en curso, la pantalla que se ve, y el
  * trabajo con las páginas (fotos, importaciones, procesado, exportación),
  * que se hace fuera del hilo principal. Las fotos y los resultados van a
- * disco; en memoria solo queda la lista de páginas.
+ * disco; en memoria solo queda la lista de páginas. También el orden de
+ * las páginas, la selección y el último cambio que se puede deshacer.
  */
 package io.github.nivaca.pyscanner
 
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.media.ExifInterface
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.nivaca.pyscanner.imageprocessing.Filter
@@ -72,6 +73,11 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         private set
     /** A short message for the person (a string resource), shown once. */
     var message by mutableStateOf<Int?>(null)
+    /** The pages chosen in the grid, by id; empty when none is. */
+    var selected by mutableStateOf(setOf<String>())
+    /** The last change that can still be undone, if any. */
+    var undo by mutableStateOf<Undo?>(null)
+        private set
 
     // Dos trabajos a la vez como mucho: el teléfono sigue fluido
     private val work = Dispatchers.Default.limitedParallelism(2)
@@ -109,7 +115,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
             PageProcessor.rotate(photo, rotation)
             val focal = if (focalMm != null && sensorMm != null && sensorMm > 0)
                 focalMm.toDouble() / sensorMm * maxOf(photo.width(), photo.height()) else null
-            newPage(photo, focal).also { photo.release() }
+            newPage(photo, focal, System.currentTimeMillis()).also { photo.release() }
         }
         capturing = false
         add(page)
@@ -141,17 +147,21 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val photo = Mat()
         Imgproc.cvtColor(rgba, photo, Imgproc.COLOR_RGBA2BGR)
         rgba.release()
+        val exif = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it) } }.getOrNull()
         // La focal equivalente en 35 mm, si la foto la trae: f en píxeles =
         // f35 × diagonal en píxeles / diagonal del negativo (43,27 mm)
-        val f35 = runCatching {
-            resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM, 0) }
-        }.getOrNull() ?: 0
+        val f35 = exif?.getAttributeInt(ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM, 0) ?: 0
         val focal = if (f35 > 0) f35 * hypot(photo.width().toDouble(), photo.height().toDouble()) / 43.27 else null
-        return newPage(photo, focal).also { photo.release() }
+        // When it was taken; failing that, when it came in
+        val taken = exif?.let {
+            exifTime(it.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL), it.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL))
+                ?: exifTime(it.getAttribute(ExifInterface.TAG_DATETIME), it.getAttribute(ExifInterface.TAG_OFFSET_TIME))
+        } ?: System.currentTimeMillis()
+        return newPage(photo, focal, taken).also { photo.release() }
     }
 
     // Guarda la foto derecha y busca la página en ella
-    private fun newPage(photo: Mat, focal: Double?): Page {
+    private fun newPage(photo: Mat, focal: Double?, taken: Long): Page {
         val id = UUID.randomUUID().toString()
         val name = "$id.jpg"
         store.dir.mkdirs()
@@ -161,7 +171,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val found = finder.find(rgb)
         rgb.release()
         return Page(id, name, photo.width(), photo.height(), found?.quad ?: whole(photo.width(), photo.height()),
-            found != null, focal, settings.filter, 0)
+            found != null, focal, settings.filter, 0, taken = taken)
     }
 
     private fun add(page: Page) {
@@ -185,23 +195,84 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
     /** Moves a page by [by] places (−1 earlier, +1 later). */
     fun move(id: String, by: Int) {
         val i = pages.indexOfFirst { it.id == id }
-        val j = i + by
-        if (i < 0 || j !in pages.indices) return
-        pages = pages.toMutableList().apply { add(j, removeAt(i)) }
+        place(id, i + by)
+    }
+
+    /** Puts a page at place [to] (while it is dragged, and by [move]). */
+    fun place(id: String, to: Int) {
+        val from = pages.indexOfFirst { it.id == id }
+        if (from < 0 || to !in pages.indices || from == to) return
+        // Un arrastre es su propio deshacer: el cambio anterior ya no se deshace
+        keep()
+        pages = pages.moved(from, to)
         store.save(pages)
     }
 
-    fun delete(id: String) {
-        val page = page(id) ?: return
-        pages = pages.filterNot { it.id == id }
+    fun toggle(id: String) {
+        selected = if (id in selected) selected - id else selected + id
+    }
+
+    fun selectAll() {
+        selected = pages.map { it.id }.toSet()
+    }
+
+    /** The selected pages first, or last, in the order they had. */
+    fun selectedToStart() = arrange(pages.chosenFirst { it.id in selected })
+    fun selectedToEnd() = arrange(pages.chosenLast { it.id in selected })
+
+    fun reverse() = arrange(pages.reversed())
+
+    /** Oldest photo first; pages of the same moment keep their order. */
+    fun sortByDate() = arrange(pages.sortedBy { it.taken })
+
+    /** See [interleaved]. */
+    fun interleave(backsReversed: Boolean) = arrange(pages.interleaved(backsReversed))
+
+    // Un orden nuevo de las mismas páginas, que se puede deshacer
+    private fun arrange(new: List<Page>) {
+        if (new.map { it.id } == pages.map { it.id }) return
+        keep()
+        undo = Undo(R.string.order_changed, 0, pages.map { it.id }, emptyList())
+        pages = new
         store.save(pages)
-        store.delete(page.photo, page.result, page.words)
+    }
+
+    /** Deletes these pages; their files stay until the change cannot be undone. */
+    fun delete(ids: Collection<String>) {
+        val gone = pages.filter { it.id in ids }
+        if (gone.isEmpty()) return
+        keep()
+        undo = Undo(R.plurals.pages_deleted, gone.size, pages.map { it.id }, gone)
+        pages = pages - gone.toSet()
+        selected = selected - ids.toSet()
+        store.save(pages)
+    }
+
+    /** Takes back the last change: the order before it, and the pages it deleted. */
+    fun undo() {
+        val u = undo ?: return
+        undo = null
+        val all = (pages + u.removed).associateBy { it.id }
+        // Las páginas añadidas después van al final
+        pages = u.before.mapNotNull { all[it] } + pages.filter { it.id !in u.before }
+        store.save(pages)
+        // Las que se borraron a medio procesar se procesan otra vez
+        u.removed.filter { it.result == null || !store.file(it.result).isFile }.forEach { render(it) }
+    }
+
+    /** The last change can no longer be undone: the files of what it deleted go. */
+    fun keep() {
+        val u = undo ?: return
+        undo = null
+        u.removed.forEach { store.delete(it.photo, it.result, it.words) }
     }
 
     /** Starts a new document: every page and its files go. */
     fun clear() {
+        keep()
         val old = pages
         pages = emptyList()
+        selected = emptySet()
         store.save(pages)
         old.forEach { store.delete(it.photo, it.result, it.words) }
         screen = Screen.Camera
@@ -287,6 +358,13 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         finderOrNull?.close()
         ocr.close()
     }
+
+    /**
+     * A change that can be undone: [message] (a string, or plurals with
+     * [count]) says what it was, [before] is the order of the pages before
+     * it, and [removed] the pages it deleted.
+     */
+    class Undo(val message: Int, val count: Int, val before: List<String>, val removed: List<Page>)
 
     companion object {
         /** The whole photo, as an outline. */

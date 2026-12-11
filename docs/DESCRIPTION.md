@@ -7,7 +7,7 @@ up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
 from py-tagger. It is still being made, and the current one is 1.0. Here I
-explain how it was made, in eight stages so far.
+explain how it was made, in nine stages so far.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -385,10 +385,63 @@ libraries for the two processors, and 6 MB of the data of English and
 Spanish.
 
 
+9. Putting the pages in order
+-----------------------------
+
+Until then a page could be moved only one place at a time, from its own
+view, and deleted one by one, after a question. For a document of twenty
+pages that is too slow, so the grid of pages became the place where they
+are put in order.
+
+A page touched and held lifts under the finger and can be dragged to any
+place; the others make room as it passes over them, and near the top or
+the bottom of the screen the grid scrolls by itself, faster the nearer the
+finger is to the edge. The grid of Compose has no dragging of its own. I
+read the example that AndroidX gives of it, `LazyGridDragAndDropDemo.kt`,
+under the Apache License 2.0, and wrote mine on the same lines, with one
+difference: the dragged page takes the place of the page under the finger,
+not of the page under its own middle, which with pages this large felt
+more natural. A page held and let go without moving is selected instead,
+and while some are selected, a touch selects or unselects one. The
+selected pages can be deleted together, or taken to the start or to the
+end of the document, keeping their order. With TalkBack nothing can be
+dragged, so each page also offers the actions of moving one place earlier
+or later.
+
+The order of the whole document has a menu of its own. It can be
+reversed, or sorted by the date of the photo: the moment it was taken, for
+the camera's, and for those of the gallery the date in their EXIF data,
+with its time zone when the photo has one. The index of the document now
+keeps that date; pages made before it have none, and go first. These
+dates are read with AndroidX's ExifInterface, which CameraX already
+brought, since the reader of Android 10 does not know the fields of the
+time zone. The third choice is for sheets printed on both sides. Without a
+feeder, the easiest way is to photograph all the fronts, turn the stack
+over and photograph all the backs, which then come from the last sheet to
+the first. "Fronts and backs" puts them together: front 1, back 1, front
+2, back 2, and so on, after a question about whether the backs came in
+reverse or in order. With an odd count, the last front stays without its
+back.
+
+Deleting no longer asks first. A bar at the bottom says how many pages
+were deleted instead, with a button to undo it, and a change of the order
+can be undone in the same way. The files of a deleted page stay while the
+bar can still bring it back, and go when the bar closes, when another
+change is made or when the grid is left. If the app is closed before
+that, they go when it opens again, with the other unused files, as told
+in stage 4.
+
+One fault showed at once in the emulator. After the order was reversed,
+the grid jumped to the end: Compose keeps in view the page that was at
+the top, wherever it goes. Now, before each change of the whole order, the
+grid is told to stay where it is, as the dragging already did when the
+first visible page moved.
+
+
 Testing
 -------
 
-There are 64 tests that `tools/test.sh` runs in parallel, and one more
+There are 70 tests that `tools/test.sh` runs in parallel, and one more
 that runs on a phone or the emulator. 39 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
@@ -430,7 +483,12 @@ carry their images and their text, and without words there is no font.
 Four test the app's resources: every text in English has its Spanish one,
 with the same placeholders, and so does every text with a number (1 page, 2
 pages); there are no bare apostrophes; and the licences are there to go
-into the APK. The other 21 are those of `tools/zenodo.py`, copied with it.
+into the APK. Six test the order of the pages: a page moved, and nothing
+moved out of the list; the selected pages taken to the start or the end in
+their order; fronts and backs put together with the backs reversed or in
+order, and with an odd count; and the dates of EXIF read with and without
+their time zone, and refused when empty or impossible. The other 21 are
+those of `tools/zenodo.py`, copied with it.
 The test on the device runs the real model, as told in stage 3.
 
 The app was also tried in the emulator (Android 16, x86_64, with its
@@ -443,11 +501,19 @@ found, straightened and cleaned; a PDF saved through Android's dialog, which
 `qpdf --check` found without errors and whose text `pdftotext` gave back;
 the sharing; and French downloaded in the settings (1.1 MB), checked and
 used. The release build was tried there too, built for once with x86_64
-(`-PwithX86`); it was there that the fault of the font showed.
+(`-PwithX86`); it was there that the fault of the font showed. Then the
+order of the pages, on six imported pages: a page dragged from the first
+place to the fourth, and another from the top to the bottom of the grid,
+which scrolled by itself; two pages selected and deleted, and the deletion
+undone; the order reversed, sorted by date and put together as fronts and
+backs, each checked in the index of the document; and a page deleted from
+its own view, whose files went when the bar closed. The `draganddrop`
+command of adb does not hold before it moves, so the drags were sent as
+single touch events: down, a pause, the moves and up.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 78 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 7,550
-lines: 1,850 of Kotlin in the app, 1,580 in the treatment of images (320
-of them FairScan's `ContourOrientation.kt`), 980 in their tests, and 2,220
-in the tools and their tests.
+py-scanner has 80 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 8,100
+lines: 2,270 of Kotlin in the app, 1,580 in the treatment of images (320
+of them FairScan's `ContourOrientation.kt`), 1,050 in their tests, and
+2,220 in the tools and their tests.

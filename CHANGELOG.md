@@ -22,3 +22,8 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
 - Text recognised with Tesseract, in English and Spanish and in 124 other
   languages downloaded when chosen and checked by their SHA-256, put in
   the PDF as an invisible layer.
+- The order of the pages: a page dragged to another place; several
+  selected, to delete them together or take them to the start or the end;
+  the document reversed, sorted by the date of the photos, or with its
+  fronts and backs put together; a deletion or a change of the order
+  undone from a bar at the bottom.

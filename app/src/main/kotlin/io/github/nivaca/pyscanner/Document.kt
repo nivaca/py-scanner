@@ -34,6 +34,8 @@ data class Page(
     val result: String? = null,
     /** The recognised words of [result], as a file, if recognised. */
     val words: String? = null,
+    /** When the photo was taken, in milliseconds since 1970 (0: not known). */
+    val taken: Long = 0,
 )
 
 class DocumentStore(val dir: File) {
@@ -80,6 +82,7 @@ class DocumentStore(val dir: File) {
         put("found", p.found); p.focal?.let { put("focal", it) }
         put("filter", p.filter.name); put("rotation", p.rotation)
         p.result?.let { put("result", it) }; p.words?.let { put("words", it) }
+        put("taken", p.taken)
     }
 
     private fun page(o: JSONObject): Page {
@@ -93,6 +96,8 @@ class DocumentStore(val dir: File) {
             filter = runCatching { Filter.valueOf(o.getString("filter")) }.getOrDefault(Filter.COLOR),
             rotation = o.optInt("rotation", 0),
             result = o.optString("result").ifEmpty { null }, words = o.optString("words").ifEmpty { null },
+            // Las páginas de antes no tenían fecha
+            taken = o.optLong("taken", 0),
         )
     }
 }

@@ -7,8 +7,10 @@ text searchable, all on the phone, without sending anything anywhere.
 
 *Leer en español: [README_es.md](README_es.md).*
 
-**State:** the first version, 1.0, came out on 11 December 2026. What it
-does is below.
+**State:** in use. The first version, 1.0, came out on 11 December 2026;
+the newest one is always on the
+[releases page](https://github.com/nivaca/py-scanner/releases). What it does
+is below.
 
 
 What it does

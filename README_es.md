@@ -7,8 +7,10 @@ buscable su texto, todo en el teléfono, sin mandar nada a ninguna parte.
 
 *Read in English: [README.md](README.md).*
 
-**Estado:** la primera versión, la 1.0, salió el 11 de diciembre de 2026.
-Más abajo se dice lo que hace.
+**Estado:** en uso. La primera versión, la 1.0, salió el 11 de diciembre de
+2026; la más nueva está siempre en la
+[página de versiones](https://github.com/nivaca/py-scanner/releases). Más
+abajo se dice lo que hace.
 
 
 Lo que hace

@@ -36,6 +36,12 @@ data class Page(
     val words: String? = null,
     /** When the photo was taken, in milliseconds since 1970 (0: not known). */
     val taken: Long = 0,
+    /**
+     * Clockwise turn that makes [photo] upright (0, 90, 180 or 270): the
+     * camera's JPEG is kept as it came, unturned. [photoWidth],
+     * [photoHeight] and [quad] are always those of the upright photo.
+     */
+    val turn: Int = 0,
 )
 
 class DocumentStore(val dir: File) {
@@ -82,7 +88,7 @@ class DocumentStore(val dir: File) {
         put("found", p.found); p.focal?.let { put("focal", it) }
         put("filter", p.filter.name); put("rotation", p.rotation)
         p.result?.let { put("result", it) }; p.words?.let { put("words", it) }
-        put("taken", p.taken)
+        put("taken", p.taken); put("turn", p.turn)
     }
 
     private fun page(o: JSONObject): Page {
@@ -98,6 +104,8 @@ class DocumentStore(val dir: File) {
             result = o.optString("result").ifEmpty { null }, words = o.optString("words").ifEmpty { null },
             // Las páginas de antes no tenían fecha
             taken = o.optLong("taken", 0),
+            // Las fotos de antes se guardaban ya derechas
+            turn = o.optInt("turn", 0),
         )
     }
 }

@@ -10,6 +10,7 @@ package io.github.nivaca.pyscanner
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -70,6 +71,9 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var capturing by mutableStateOf(false)
         private set
+    /** Photos taken whose page is still being looked for. */
+    var pending by mutableIntStateOf(0)
+        private set
     /** An export under way. */
     var exporting by mutableStateOf(false)
         private set
@@ -93,6 +97,8 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
 
     // Dos trabajos a la vez como mucho: el teléfono sigue fluido
     private val work = Dispatchers.Default.limitedParallelism(2)
+    // Las fotos, de una en una y en orden: las páginas quedan como se tomaron
+    private val photos = Dispatchers.Default.limitedParallelism(1)
 
     @Volatile private var finderOrNull: PageFinder? = null
     /** Loaded once, on first use (the model takes a moment). */
@@ -120,19 +126,61 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun addPhoto(jpeg: ByteArray, rotation: Int, focalMm: Float?, sensorMm: Float?) = viewModelScope.launch {
         val mine = scan
-        val page = withContext(work) {
-            val bytes = MatOfByte(*jpeg)
-            // Sin aplicar la orientación EXIF del JPEG: el giro lo dice CameraX
-            val photo = Imgcodecs.imdecode(bytes, Imgcodecs.IMREAD_COLOR or Imgcodecs.IMREAD_IGNORE_ORIENTATION)
-            bytes.release()
-            PageProcessor.rotate(photo, rotation)
-            val focal = if (focalMm != null && sensorMm != null && sensorMm > 0)
-                focalMm.toDouble() / sensorMm * maxOf(photo.width(), photo.height()) else null
-            newPage(photo, focal, System.currentTimeMillis()).also { photo.release() }
-        }
+        // The shutter is free again: this photo is handled while the next is taken
         capturing = false
-        // Tomada mientras se cancelaba el escaneo: no entra
-        if (mine == scan) add(page) else store.delete(page.photo)
+        pending++
+        val page = withContext(photos) { runCatching { cameraPage(jpeg, rotation, focalMm, sensorMm) }.getOrNull() }
+        pending--
+        when {
+            page == null -> message = R.string.photo_failed
+            // Tomada mientras se cancelaba el escaneo: no entra
+            mine != scan -> store.delete(page.photo)
+            else -> add(page)
+        }
+    }
+
+    /**
+     * A page from the camera's JPEG, kept as it came: neither turned nor
+     * compressed again, which on a phone took longer than the rest. The
+     * page is looked for in a copy that libjpeg decodes already reduced.
+     */
+    private fun cameraPage(jpeg: ByteArray, rotation: Int, focalMm: Float?, sensorMm: Float?): Page {
+        // El tamaño, de la cabecera del JPEG; derecho, si hay que girarlo de lado
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, bounds)
+        check(bounds.outWidth > 0 && bounds.outHeight > 0) { "not a JPEG" }
+        val sideways = rotation % 180 != 0
+        val width = if (sideways) bounds.outHeight else bounds.outWidth
+        val height = if (sideways) bounds.outWidth else bounds.outHeight
+        val id = UUID.randomUUID().toString()
+        val name = "$id.jpg"
+        store.dir.mkdirs()
+        store.file(name).writeBytes(jpeg)
+        val flag = when (PageProcessor.reduction(maxOf(width, height))) {
+            8 -> Imgcodecs.IMREAD_REDUCED_COLOR_8
+            4 -> Imgcodecs.IMREAD_REDUCED_COLOR_4
+            2 -> Imgcodecs.IMREAD_REDUCED_COLOR_2
+            else -> Imgcodecs.IMREAD_COLOR
+        }
+        val bytes = MatOfByte(*jpeg)
+        // Sin la orientación EXIF del JPEG: el giro lo dice CameraX
+        val small = Imgcodecs.imdecode(bytes, flag or Imgcodecs.IMREAD_IGNORE_ORIENTATION)
+        bytes.release()
+        check(!small.empty()) { "not decoded" }
+        PageProcessor.rotate(small, rotation)
+        val found = find(small)?.let { PageFinder.scale(it, width.toDouble() / small.width(), height.toDouble() / small.height()) }
+        small.release()
+        val focal = if (focalMm != null && sensorMm != null && sensorMm > 0)
+            focalMm.toDouble() / sensorMm * maxOf(width, height) else null
+        return Page(id, name, width, height, found ?: whole(width, height), found != null, focal, settings.filter, 0,
+            taken = System.currentTimeMillis(), turn = rotation)
+    }
+
+    // La página en una foto BGR, en sus píxeles; o null
+    private fun find(bgr: Mat): Quad? {
+        val rgb = Mat()
+        Imgproc.cvtColor(bgr, rgb, Imgproc.COLOR_BGR2RGB)
+        return finder.find(rgb)?.quad.also { rgb.release() }
     }
 
     /** Photos chosen in the gallery, in that order. */
@@ -190,11 +238,8 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val name = "$id.jpg"
         store.dir.mkdirs()
         Imgcodecs.imwrite(store.file(name).path, photo, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 95))
-        val rgb = Mat()
-        Imgproc.cvtColor(photo, rgb, Imgproc.COLOR_BGR2RGB)
-        val found = finder.find(rgb)
-        rgb.release()
-        return Page(id, name, photo.width(), photo.height(), found?.quad ?: whole(photo.width(), photo.height()),
+        val found = find(photo)
+        return Page(id, name, photo.width(), photo.height(), found ?: whole(photo.width(), photo.height()),
             found != null, focal, settings.filter, 0, taken = taken)
     }
 
@@ -217,8 +262,10 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         pages = pages + page
         store.save(pages)
         render(page)
-        // Sin contorno, la página se ajusta a mano enseguida
-        if (!page.found) screen = Screen.Corners(page.id)
+        // Sin contorno, la página se ajusta a mano enseguida; pero no en
+        // medio de una serie de fotos, ni lejos de la cámara: entonces lo
+        // avisa la revisión
+        if (!page.found && pending == 0 && !capturing && screen == Screen.Camera) screen = Screen.Corners(page.id)
     }
 
     /** The page with this id, if it is still there. */
@@ -341,7 +388,9 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
             // Borrada (o cancelado el escaneo) mientras esperaba su turno
             if (page(page.id) == null) return@withContext null
             runCatching {
-                val photo = Imgcodecs.imread(store.file(page.photo).path)
+                // The photo as it was kept, made upright here
+                val photo = Imgcodecs.imread(store.file(page.photo).path, Imgcodecs.IMREAD_COLOR or Imgcodecs.IMREAD_IGNORE_ORIENTATION)
+                PageProcessor.rotate(photo, page.turn)
                 val out = PageProcessor.process(photo, page.quad, page.focal, page.filter, page.rotation)
                 photo.release()
                 val stamp = System.nanoTime()

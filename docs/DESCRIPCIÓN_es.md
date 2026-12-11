@@ -55,10 +55,8 @@ de cada cuadro de la cámara (`PageAnalyzer`).
 
 La app tiene seis pantallas: la cámara, la revisión, las páginas, el
 editor de esquinas y los ajustes. La revisión muestra las páginas una a
-una, que se pasan con el dedo, con el nombre del documento (que da nombre
-al PDF), las herramientas de la página con icono y nombre (repetir la
-foto, recortar, girar, filtros, ordenar, borrar), «Seguir escaneando» y
-«Guardar PDF». Los botones y los menús de toda la app llevan un icono
+una, con el nombre del documento (que da nombre al PDF), las herramientas
+de la página, «Seguir escaneando» y «Guardar PDF». Los botones y los menús de toda la app llevan un icono
 delante del texto. `ScannerViewModel` guarda el documento en
 curso y hace el trabajo pesado fuera del hilo principal, dos tareas a la
 vez como mucho. Un documento es una lista de páginas (`Page`): la foto, su
@@ -81,7 +79,10 @@ disparador en el centro y la última página, que lleva a la cuadrícula;
 con el teléfono apaisado, los mandos van en columnas a los lados.
 Arriba, «Cancelar» abandona el escaneo: borra sus páginas y detiene la
 importación; cada escaneo lleva un número, y el trabajo de uno anterior
-que termine después no añade páginas. Si en una foto no se halla la página, el editor de
+que termine después no añade páginas. La foto, de unos 12 megapíxeles, se
+guarda como la entrega la cámara, sin girarla ni comprimirla otra vez (el
+giro queda en la página), y la página se busca en una copia que libjpeg
+descomprime ya reducida; el disparador queda libre enseguida. Si en una foto no se halla la página, el editor de
 esquinas se abre enseguida, con asas en las esquinas y en el medio de los
 lados y una lupa bajo el dedo, ideas de doc-skanner.
 
@@ -177,8 +178,8 @@ no dependa de la máquina, la compilación los conserva siempre.
 
 ## Validación
 
-Hay 70 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
-en un teléfono o el emulador. 39 son del tratamiento de imágenes, en la
+Hay 71 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+en un teléfono o el emulador. 40 son del tratamiento de imágenes, en la
 JVM: seis de la geometría (el orden de las esquinas en sus 24
 permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
 justos; el área, la convexidad, los ángulos, el tamaño y el escalado); tres
@@ -187,7 +188,7 @@ sobre fotos dibujadas con texto, luz desigual y ruido; cuatro de la
 elección y el suavizado; cuatro de las proporciones (una hoja A4 proyectada
 en varias posturas da 210 / 297 con un error de 0,005, o de 0,01 con la
 focal estimada); tres de la limpieza (papel blanco y texto oscuro pese a
-una sombra y una luz amarilla); tres de la foto automática; tres de la
+una sombra y una luz amarilla); una de la reducción al descomprimir una foto; tres de la foto automática; tres de la
 compresión de fax, que el lector de TIFF de Java debe devolver píxel a
 píxel; y tres del PDF. Cuatro son de los recursos de la app (los textos y
 los plurales en los dos idiomas, los apóstrofos, las licencias), seis del

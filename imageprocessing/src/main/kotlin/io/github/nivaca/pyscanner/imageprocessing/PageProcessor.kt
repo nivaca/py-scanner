@@ -34,6 +34,14 @@ object PageProcessor {
         return clean
     }
 
+    /**
+     * How much a JPEG whose longest side is [longSide] can be reduced while
+     * it is decoded (libjpeg does 1/2, 1/4 and 1/8 almost for free) and
+     * still keep [atLeast] pixels on that side: 8, 4, 2 or 1.
+     */
+    fun reduction(longSide: Int, atLeast: Int = 960): Int =
+        listOf(8, 4, 2).firstOrNull { longSide / it >= atLeast } ?: 1
+
     /** Turns [mat] clockwise by [degrees], in place. */
     fun rotate(mat: Mat, degrees: Int) {
         when (((degrees % 360) + 360) % 360) {

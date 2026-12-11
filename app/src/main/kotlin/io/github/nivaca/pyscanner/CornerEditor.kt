@@ -59,7 +59,7 @@ private val Amber = Color(0xFFFFCA28)
 fun CornerEditor(vm: ScannerViewModel, id: String) {
     val page = vm.page(id) ?: run { vm.screen = Screen.Pages; return }
     // La foto a unos 2000 píxeles: nítida para la lupa, ligera en memoria
-    val image = loadImage(vm.photoFile(page), 2000)
+    val image = loadImage(vm.photoFile(page), 2000, page.turn)
     var corners by remember(id) { mutableStateOf(page.quad.corners) }
     var dragging by remember { mutableStateOf<Int?>(null) }
     val done = { vm.screen = Screen.Review(id) }

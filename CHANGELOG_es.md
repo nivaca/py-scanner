@@ -39,6 +39,10 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
   borrar, el nombre del documento (que toma el PDF), «Seguir escaneando» y
   «Guardar PDF».
 - Iconos en los botones y en los menús de todas las pantallas.
+- Fotos más rápidas: el disparador queda libre en cuanto la cámara entrega
+  el JPEG, que se guarda tal cual; la página se busca en una copia
+  reducida; fotos de unos 12 megapíxeles. Salir de la cámara mientras se
+  toma una foto ya no cierra la app.
 - Un escaneo cancelado desde la pantalla de la cámara: se borran sus
   páginas y se detiene la importación en curso, tras una pregunta; se ve
   el avance de la importación.

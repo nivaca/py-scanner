@@ -5,7 +5,9 @@
  */
 package io.github.nivaca.pyscanner
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,21 +27,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** [file] decoded with its longest side near [maxSide] (never smaller), or null. */
-fun decodeSampled(file: File, maxSide: Int): ImageBitmap? {
+/**
+ * [file] decoded with its longest side near [maxSide] (never smaller), and
+ * turned clockwise by [turn] degrees; or null.
+ */
+fun decodeSampled(file: File, maxSide: Int, turn: Int = 0): ImageBitmap? {
     if (!file.isFile) return null
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
     var sample = 1
     // Potencias de 2, mientras la imagen siga siendo mayor que lo pedido
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-    return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+    val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    if (turn % 360 == 0) return bitmap.asImageBitmap()
+    // Las fotos de la cámara se guardan sin girar
+    val turned = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(turn.toFloat()) }, true)
+    if (turned !== bitmap) bitmap.recycle()
+    return turned.asImageBitmap()
 }
 
 @Composable
-fun loadImage(file: File?, maxSide: Int): ImageBitmap? {
-    val image by produceState<ImageBitmap?>(null, file?.path, maxSide) {
-        value = file?.let { withContext(Dispatchers.IO) { decodeSampled(it, maxSide) } }
+fun loadImage(file: File?, maxSide: Int, turn: Int = 0): ImageBitmap? {
+    val image by produceState<ImageBitmap?>(null, file?.path, maxSide, turn) {
+        value = file?.let { withContext(Dispatchers.IO) { decodeSampled(it, maxSide, turn) } }
     }
     return image
 }

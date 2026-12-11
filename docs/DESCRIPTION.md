@@ -7,7 +7,7 @@ up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
 from py-tagger. It is still being made, and the current one is 1.0. Here I
-explain how it was made, in ten stages so far.
+explain how it was made, in eleven stages so far.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -502,11 +502,50 @@ were drawn dark over them. Now the camera, the review and the corner
 editor ask for them in light colours.
 
 
+11. Faster photos
+-----------------
+
+From the press of the shutter to the moment it could be pressed again,
+the app did much more than needed. It decoded the whole JPEG, turned it,
+compressed it again at quality 95 and saved it, and looked for the page
+in it, all before letting the shutter go; and the photo was taken at the
+largest size of the sensor, which on a phone of 50 megapixels can be all
+of them. I measured each step on the computer, in OpenCV, on a photo of
+12 and of 50 megapixels: decoding took 104 and 445 ms, turning 18 and 66,
+compressing again 146 and 608, while writing the JPEG as it came took 4
+and 20, and decoding it at a quarter of its size 57 and 243. A phone is
+several times slower than the computer.
+
+So the camera's JPEG is now kept as it came. The turn it needs is kept
+in the page, and the two places that read the photo, the making of the
+page and the corner editor, turn it as they load it. The page is looked
+for in a copy that libjpeg decodes already reduced, to a half, a quarter
+or an eighth, as long as its longer side keeps the 960 pixels that the
+classic method uses; the model needs only 256. The photo is asked of the
+camera at about 12 megapixels (4000 × 3000), with the camera's mode for
+speed rather than for quality: a page is made at 300 dots per inch at
+most, 3508 pixels on an A4, so more pixels were only time. And the
+shutter is free again as soon as the camera has handed over the JPEG.
+The photos are then handled one at a time, in the order they were taken,
+while the next is taken, and the thumbnail counts them with a spinner
+until they are pages.
+
+With photos taken this fast, a page without an outline could no longer
+open the corner editor by itself in the middle of a series, since the
+next presses of the volume key went to the editor. It opens now only when
+no other photo is on its way; otherwise the review shows the warning, and
+"Crop" mends it. Trying this, the emulator found an old fault: leaving
+the camera while a photo was being taken closed the app. CameraX reports
+such a photo as failed, on the thread of the camera, and the screen had
+already shut that thread before letting the camera go. Now it lets the
+camera go first.
+
+
 Testing
 -------
 
-There are 70 tests that `tools/test.sh` runs in parallel, and one more
-that runs on a phone or the emulator. 39 test the treatment of images on
+There are 71 tests that `tools/test.sh` runs in parallel, and one more
+that runs on a phone or the emulator. 40 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
 85° in steps of 5°, the fixed order of a page at exactly 45°, the area,
@@ -535,6 +574,8 @@ Three test the cleaning, on a page with text, a shadow on one side and a
 yellow light: in colour the paper comes out white and neutral and the
 text dark; in grey too; in black and white only black and white remain,
 with the text black also in the shadow; the original is left untouched.
+One tests how much a photo is reduced as it is decoded: an eighth at 50
+megapixels, a quarter at 12, no less than 960 pixels on its longer side.
 Three test the automatic photo: one photo after the hold, another only
 after the page has left, and none for an unsure outline. Three test the
 fax compression, through a decoder that is not mine, the TIFF reader of
@@ -577,11 +618,13 @@ single touch events: down, a pause, the moves and up. The review was
 tried on three imported pages: the pages slid, the filters, a name typed
 and the PDF saved under it ("Kant Genius and Artist.pdf", with that
 title inside, for `pdfinfo`), a page taken again with the shutter, which
-kept its place, and a deletion undone.
+kept its place, and a deletion undone. The faster photos were tried with
+series of three presses of the volume key, leaving the camera in the
+middle of a photo, three times: no fault, and every page upright.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 80 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 8,100
+py-scanner has 81 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 8,200
 lines: 2,270 of Kotlin in the app, 1,580 in the treatment of images (320
 of them FairScan's `ContourOrientation.kt`), 1,050 in their tests, and
 2,220 in the tools and their tests.

@@ -34,5 +34,9 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
   tools to retake, crop, rotate, filter, reorder and delete, the name of
   the document (which the PDF takes), "Keep scanning" and "Save PDF".
 - Icons on the buttons and in the menus of every screen.
+- Faster photos: the shutter is free again as soon as the camera hands
+  over the JPEG, which is kept as it came; the page is looked for in a
+  reduced copy; photos of about 12 megapixels. Leaving the camera while a
+  photo was being taken no longer closes the app.
 - A scan cancelled from the camera screen: its pages deleted and an import
   under way stopped, after a question; the import's progress shown.

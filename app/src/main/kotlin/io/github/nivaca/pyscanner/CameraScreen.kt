@@ -66,6 +66,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -140,7 +141,7 @@ fun CameraScreen(vm: ScannerViewModel) {
         val gallery = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         // Hay algo que cancelar: una foto repetida, páginas tomadas, o una importación
         val retaking = vm.retake?.let { vm.page(it) }
-        val cancellable = retaking != null || vm.pages.isNotEmpty() || vm.importing != null
+        val cancellable = retaking != null || vm.pages.isNotEmpty() || vm.importing != null || vm.pending > 0
         val cancel = @Composable {
             // Al repetir una foto, «Cancelar» deja la página como estaba
             if (cancellable) CancelButton { if (retaking != null) stopRetake() else askCancel = true }
@@ -257,17 +258,27 @@ private fun ImportButton(onClick: () -> Unit) = OutlinedButton(
     IconLabel(Icons.Outlined.PhotoLibrary, stringResource(R.string.import_photos), Color.White)
 }
 
-/** The last page, with how many there are; it leads to the pages. */
+/**
+ * The last page, with how many there are (those still being looked for
+ * too, with a spinner over it); it leads to the pages.
+ */
 @Composable
 private fun LastPage(vm: ScannerViewModel) {
-    val last = vm.pages.lastOrNull() ?: return
-    val done = stringResource(R.string.done_pages, vm.pages.size)
+    val last = vm.pages.lastOrNull()
+    if (last == null && vm.pending == 0) return
+    val count = vm.pages.size + vm.pending
+    val done = stringResource(R.string.done_pages, count)
     val shape = RoundedCornerShape(6.dp)
-    BadgedBox(badge = { Badge { Text("${vm.pages.size}") } }) {
-        PageThumbnail(vm, last, Modifier.size(width = 52.dp, height = 68.dp).clip(shape)
-            .border(2.dp, Color.White, shape)
-            .clickable { vm.screen = Screen.Review(last.id) }
-            .semantics { contentDescription = done; role = Role.Button })
+    val frame = Modifier.size(width = 52.dp, height = 68.dp).clip(shape).border(2.dp, Color.White, shape)
+    BadgedBox(badge = { Badge { Text("$count") } }) {
+        Box(contentAlignment = Alignment.Center) {
+            if (last != null) PageThumbnail(vm, last, frame
+                .clickable { vm.screen = Screen.Review(last.id) }
+                .semantics { contentDescription = done; role = Role.Button })
+            else Box(frame.background(Color.DarkGray))
+            // Una foto en camino: la cámara ya puede tomar la siguiente
+            if (vm.pending > 0) CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+        }
     }
 }
 
@@ -319,7 +330,7 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     // Focal length and the sensor's long side, in mm, for the real proportions
     var optics by remember { mutableStateOf<Pair<Float, Float>?>(null) }
-    val worker = remember { Executors.newSingleThreadExecutor() }
+    val worker = remember(owner) { Executors.newSingleThreadExecutor() }
 
     DisposableEffect(owner) {
         val future = ProcessCameraProvider.getInstance(context)
@@ -341,9 +352,11 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
             // Al salir, la cámara queda libre para otras apps
             if (future.isDone) future.get().unbindAll()
             capture = null
+            // Only now: a photo still being taken reports its error on this
+            // thread while the camera is let go, and a closed one throws
+            worker.shutdown()
         }
     }
-    DisposableEffect(Unit) { onDispose { worker.shutdown() } }
 
     // Cada vez que se pide una foto (disparador, tecla de volumen, automática);
     // una pedida antes de que la cámara esté lista se toma en cuanto lo está
@@ -384,11 +397,14 @@ private fun useCases(view: PreviewView, worker: Executor, vm: ScannerViewModel, 
         onOutline = onOutline,
         onShoot = { android.os.Handler(android.os.Looper.getMainLooper()).post { vm.shoot() } },
     ))
-    // La foto, a la mayor resolución 4:3 del sensor
+    // The photo: about 12 megapixels, 4:3, taken as fast as the camera can.
+    // A page is made at 300 dpi at most (an A4 is 3508 pixels long), so a
+    // larger photo only takes longer, and quality comes from the light anyway
     val capture = ImageCapture.Builder()
-        .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
         .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio)
-            .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY).build())
+            .setResolutionStrategy(ResolutionStrategy(android.util.Size(4000, 3000), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+            .build())
         .build()
     val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(analysis).addUseCase(capture).build()
     return group to capture

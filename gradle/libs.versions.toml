@@ -22,11 +22,14 @@ junit = "4.13.2"
 litert = "1.4.1"
 # Pruebas en el teléfono o el emulador
 testRunner = "1.7.0"
+# Tesseract for Android, from JitPack (Apache-2.0)
+tesseract4android = "4.9.0"
 testExtJunit = "1.3.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
@@ -41,6 +44,8 @@ litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
 
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "testRunner" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "testExtJunit" }
+
+tesseract4android = { module = "cz.adaptech.tesseract4android:tesseract4android", version.ref = "tesseract4android" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -1,9 +1,64 @@
 <resources>
-    <!-- El permiso -->
-    <string name="camera_why">py-scanner necesita la cámara para fotografiar las páginas. Las fotos se quedan en este teléfono.</string>
+    <!-- Permiso -->
+    <string name="camera_why">py-scanner necesita la cámara para fotografiar páginas. Las fotos se quedan en este teléfono.</string>
     <string name="allow_camera">Permitir la cámara</string>
     <string name="open_settings">Abrir los ajustes de la app</string>
-    <!-- La línea de estado, abajo -->
-    <string name="opencv_ready">OpenCV %1$s listo</string>
     <string name="opencv_missing">No se pudo cargar OpenCV</string>
+    <!-- Cámara -->
+    <string name="auto_capture">Automática</string>
+    <string name="import_photos">Importar</string>
+    <string name="settings">Ajustes</string>
+    <string name="take_photo">Tomar la foto</string>
+    <string name="done_pages">Listo (%1$d)</string>
+    <string name="photo_failed">No se pudo tomar la foto</string>
+    <string name="import_failed">No se pudo importar una imagen</string>
+    <!-- Esquinas -->
+    <string name="corners_hint">Arrastre las esquinas, o el medio de un lado, hasta los bordes de la página.</string>
+    <string name="whole_photo">Foto entera</string>
+    <string name="apply">Aplicar</string>
+    <string name="cancel">Cancelar</string>
+    <!-- Páginas -->
+    <plurals name="pages_title">
+        <item quantity="one">%1$d página</item>
+        <item quantity="many">%1$d páginas</item>
+        <item quantity="other">%1$d páginas</item>
+    </plurals>
+    <string name="add_pages">Añadir</string>
+    <string name="export">Exportar</string>
+    <string name="save_pdf">Guardar como PDF…</string>
+    <string name="share_pdf">Compartir como PDF</string>
+    <string name="share_images">Compartir como imágenes</string>
+    <string name="new_document">Documento nuevo</string>
+    <string name="new_document_confirm">¿Borrar todas las páginas y empezar un documento nuevo?</string>
+    <string name="delete_all">Borrar todo</string>
+    <string name="export_done">Hecho</string>
+    <string name="export_failed">La exportación falló, o alguna página no está lista todavía</string>
+    <!-- Una página -->
+    <string name="page_title">Página %1$d de %2$d</string>
+    <string name="back">Atrás</string>
+    <string name="no_outline">No se encontró ninguna página en la foto: ajuste sus esquinas.</string>
+    <string name="corners">Esquinas</string>
+    <string name="rotate">Girar</string>
+    <string name="move_earlier">Antes</string>
+    <string name="move_later">Después</string>
+    <string name="delete">Borrar</string>
+    <string name="delete_confirm">¿Borrar esta página?</string>
+    <string name="filter_color">Color</string>
+    <string name="filter_grey">Gris</string>
+    <string name="filter_bw">Blanco y negro</string>
+    <string name="filter_whiteboard">Pizarra</string>
+    <string name="filter_original">Original</string>
+    <!-- Ajustes -->
+    <string name="default_filter">Páginas nuevas</string>
+    <string name="paper">Papel del PDF</string>
+    <string name="letter">Carta</string>
+    <string name="recognise_text">Reconocer el texto</string>
+    <string name="recognise_text_why">El PDF lleva el texto de la página, invisible, para buscarlo y copiarlo. Se hace en este teléfono.</string>
+    <string name="languages">Idiomas del texto</string>
+    <string name="languages_why">El inglés y el español vienen con la app. Los demás idiomas se bajan al elegirlos, de los datos de Tesseract en GitHub, y se comprueban antes de usarlos.</string>
+    <string name="search_language">Buscar un idioma</string>
+    <string name="language_bundled">Viene con la app</string>
+    <string name="language_installed">Bajado</string>
+    <string name="language_download">Por bajar (%1$.1f MB)</string>
+    <string name="download_failed">No se pudo bajar el idioma</string>
 </resources>

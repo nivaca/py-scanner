@@ -24,8 +24,14 @@ class ResourcesTest {
             .filterNot { "translatable=\"false\"" in it.groupValues[2] }
             .associate { it.groupValues[1] to it.groupValues[3] }
 
-    // The placeholders of a text, sorted: %1$s, %2$d...
-    private fun placeholders(text: String) = Regex("""%\d+\$[sd]""").findAll(text).map { it.value }.sorted().toList()
+    // The placeholders of a text, sorted: %1$s, %2$d, %1$.1f...
+    private fun placeholders(text: String) = Regex("""%\d+\$(\.\d+)?[sdf]""").findAll(text).map { it.value }.sorted().toList()
+
+    /** {name: placeholders of every quantity} of the plurals of a strings.xml. */
+    private fun plurals(path: String): Map<String, Set<String>> =
+        Regex("""<plurals name="([a-z0-9_]+)">(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL)
+            .findAll(read(path))
+            .associate { it.groupValues[1] to placeholders(it.groupValues[2]).toSet() }
 
     @Test
     fun everyTextIsInSpanish() {
@@ -40,6 +46,14 @@ class ResourcesTest {
     }
 
     @Test
+    fun everyPluralIsInSpanish() {
+        // Las formas con número (1 página, 2 páginas), con los mismos marcadores
+        val en = plurals("values/strings.xml")
+        assertTrue("no plurals found", en.isNotEmpty())
+        assertEquals(en, plurals("values-es/strings.xml"))
+    }
+
+    @Test
     fun noUnescapedApostrophes() {
         // Android rejects a bare ' in a string; it must be \'
         for (path in listOf("values/strings.xml", "values-es/strings.xml")) {
@@ -51,8 +65,9 @@ class ResourcesTest {
 
     @Test
     fun theLicencesTravelWithTheApk() {
-        // El GPL del programa y la licencia Apache de las bibliotecas
-        for (name in listOf("GPL-3.0-or-later.txt", "Apache-2.0.txt")) {
+        // La GPL del programa, la licencia Apache de las bibliotecas, y las de
+        // Leptonica, libjpeg y libpng, que van en el código de Tesseract
+        for (name in listOf("GPL-3.0-or-later.txt", "Apache-2.0.txt", "BSD-2-Clause-Leptonica.txt", "IJG.txt", "libpng-2.0.txt")) {
             assertTrue(name, File(root, "LICENSES/$name").length() > 1000)
         }
     }

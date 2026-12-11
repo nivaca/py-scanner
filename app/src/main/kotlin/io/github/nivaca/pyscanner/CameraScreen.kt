@@ -1,0 +1,317 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/*
+ * La pantalla de la cámara: la imagen entera del sensor (4:3, sin recortar),
+ * el contorno de la página encima, y los mandos: el disparador, la foto
+ * automática, la importación desde la galería y el paso a las páginas.
+ * Vista previa, análisis y foto usan la misma imagen del sensor, así que el
+ * contorno cae en su sitio y la foto es lo que se ve.
+ */
+package io.github.nivaca.pyscanner
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.net.Uri
+import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+
+// Ámbar, como las esquinas del icono; verde cuando va a disparar
+private val Amber = Color(0xFFFFCA28)
+private val Ready = Color(0xFF66BB6A)
+
+@Composable
+fun CameraScreen(vm: ScannerViewModel) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(hasCamera(context)) }
+    var refused by remember { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok; refused = !ok
+    }
+    // De vuelta de los ajustes de Android, el permiso puede haber cambiado
+    LifecycleResumeEffect(Unit) {
+        granted = hasCamera(context)
+        onPauseOrDispose { }
+    }
+    // Hasta 50 fotos de la galería de una vez, en el orden en que se eligen
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
+        if (uris.isNotEmpty()) vm.import(uris)
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (granted) {
+            Camera(vm, Modifier.align(Alignment.Center))
+        } else {
+            Permission(refused, onAsk = { ask.launch(Manifest.permission.CAMERA) }, modifier = Modifier.align(Alignment.Center))
+        }
+
+        // Arriba: la foto automática y la galería
+        Row(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilterChip(
+                selected = vm.settings.autoCapture,
+                onClick = { vm.settings.autoCapture(!vm.settings.autoCapture) },
+                label = { Text(stringResource(R.string.auto_capture)) },
+                colors = FilterChipDefaults.filterChipColors(labelColor = Color.White),
+            )
+            Row {
+                TextButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                    Text(stringResource(R.string.import_photos), color = Color.White)
+                }
+                TextButton(onClick = { vm.screen = Screen.Settings }) {
+                    Text(stringResource(R.string.settings), color = Color.White)
+                }
+            }
+        }
+
+        // Abajo: las páginas hechas, el disparador y «Listo»
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val last = vm.pages.lastOrNull()
+            Box(Modifier.size(64.dp)) {
+                if (last != null) {
+                    PageThumbnail(vm, last, Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))
+                        .clickable { vm.screen = Screen.Pages })
+                }
+            }
+            Shutter(enabled = granted && !vm.capturing, onClick = { vm.shoot() })
+            Box(Modifier.size(width = 120.dp, height = 64.dp), contentAlignment = Alignment.Center) {
+                if (vm.pages.isNotEmpty()) {
+                    Button(onClick = { vm.screen = Screen.Pages }) {
+                        Text(stringResource(R.string.done_pages, vm.pages.size))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// El botón redondo del disparador
+@Composable
+private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.take_photo)
+    Box(
+        Modifier.size(76.dp).clip(CircleShape).border(4.dp, Color.White, CircleShape).padding(8.dp)
+            .clip(CircleShape).background(if (enabled) Color.White else Color.Gray)
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics { contentDescription = label }
+    )
+}
+
+@Composable
+private fun Permission(refused: Boolean, onAsk: () -> Unit, modifier: Modifier) {
+    val context = LocalContext.current
+    Column(
+        modifier.padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.camera_why), color = Color.White, textAlign = TextAlign.Center)
+        if (refused) {
+            // Tras una negativa, Android puede no volver a mostrar su
+            // diálogo: el permiso se da en los ajustes de la app
+            Button(onClick = {
+                context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null)))
+            }) { Text(stringResource(R.string.open_settings)) }
+        } else {
+            Button(onClick = onAsk) { Text(stringResource(R.string.allow_camera)) }
+        }
+    }
+}
+
+private fun hasCamera(context: Context) =
+    context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+/** The camera's image and the outline over it, with the photo taken on [ScannerViewModel.shutter]. */
+@OptIn(ExperimentalCamera2Interop::class)
+@Composable
+private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val view = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FIT_CENTER } }
+    var outline by remember { mutableStateOf(Outline(null, 0f, 3f / 4f)) }
+    var capture by remember { mutableStateOf<ImageCapture?>(null) }
+    // Focal length and the sensor's long side, in mm, for the real proportions
+    var optics by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    val worker = remember { Executors.newSingleThreadExecutor() }
+
+    DisposableEffect(owner) {
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener({
+            val provider = future.get()
+            val use = useCases(view, worker, vm, onOutline = { o -> context.mainExecutor.execute { outline = o } })
+            capture = use.second
+            provider.unbindAll()
+            // CameraX opens and closes the camera with the lifecycle of the window
+            val camera = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, use.first)
+            optics = runCatching {
+                val info = Camera2CameraInfo.from(camera.cameraInfo)
+                val focal = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
+                val sensor = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+                if (focal != null && sensor != null) focal to maxOf(sensor.width, sensor.height) else null
+            }.getOrNull()
+        }, context.mainExecutor)
+        onDispose {
+            // Al salir, la cámara queda libre para otras apps
+            if (future.isDone) future.get().unbindAll()
+            capture = null
+        }
+    }
+    DisposableEffect(Unit) { onDispose { worker.shutdown() } }
+
+    // Cada vez que se pide una foto (disparador, tecla de volumen, automática);
+    // una pedida antes de que la cámara esté lista se toma en cuanto lo está
+    var taken by remember { mutableStateOf(vm.shutter) }
+    LaunchedEffect(vm.shutter, capture) {
+        val c = capture ?: return@LaunchedEffect
+        if (vm.shutter == taken) return@LaunchedEffect
+        taken = vm.shutter
+        vm.capturing(true)
+        takePhoto(c, worker, vm, optics)
+    }
+
+    // La imagen con la forma del sensor, centrada; el contorno en la misma caja
+    Box(modifier.fillMaxWidth().aspectRatio(outline.aspect)) {
+        AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
+        PageOutline(outline, Modifier.fillMaxSize())
+        if (vm.capturing) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
+    }
+}
+
+private fun useCases(view: PreviewView, worker: Executor, vm: ScannerViewModel, onOutline: (Outline) -> Unit): Pair<UseCaseGroup, ImageCapture> {
+    // Todo en 4:3, la forma del sensor: nada se recorta
+    val ratio = AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+    val preview = Preview.Builder()
+        .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio).build())
+        .build().also { it.surfaceProvider = view.surfaceProvider }
+    val analysis = ImageAnalysis.Builder()
+        // CameraX picks a small size, near 640 × 480
+        .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio).build())
+        // Si el análisis se retrasa, se salta a lo más reciente
+        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+        .build()
+    analysis.setAnalyzer(worker, PageAnalyzer(
+        finder = { vm.finder },
+        auto = { vm.settings.autoCapture && !vm.capturing },
+        onOutline = onOutline,
+        onShoot = { android.os.Handler(android.os.Looper.getMainLooper()).post { vm.shoot() } },
+    ))
+    // La foto, a la mayor resolución 4:3 del sensor
+    val capture = ImageCapture.Builder()
+        .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+        .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio)
+            .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY).build())
+        .build()
+    val group = UseCaseGroup.Builder().addUseCase(preview).addUseCase(analysis).addUseCase(capture).build()
+    return group to capture
+}
+
+private fun takePhoto(capture: ImageCapture, worker: Executor, vm: ScannerViewModel, optics: Pair<Float, Float>?) {
+    capture.takePicture(worker, object : ImageCapture.OnImageCapturedCallback() {
+        override fun onCaptureSuccess(image: ImageProxy) {
+            // El JPEG tal como sale, y cuánto hay que girarlo
+            val buffer = image.planes[0].buffer.apply { rewind() }
+            val jpeg = ByteArray(buffer.remaining()).also { buffer.get(it) }
+            val rotation = image.imageInfo.rotationDegrees
+            image.close()
+            vm.addPhoto(jpeg, rotation, optics?.first, optics?.second)
+        }
+
+        override fun onError(exception: ImageCaptureException) {
+            vm.capturing(false)
+            vm.message = R.string.photo_failed
+        }
+    })
+}
+
+/** The page's outline over the preview; it fills in as the automatic photo nears. */
+@Composable
+private fun PageOutline(outline: Outline, modifier: Modifier) {
+    Canvas(modifier) {
+        val quad = outline.quad ?: return@Canvas
+        val path = Path().apply {
+            quad.corners.forEachIndexed { i, p ->
+                val at = Offset((p.x * size.width).toFloat(), (p.y * size.height).toFloat())
+                if (i == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y)
+            }
+            close()
+        }
+        val color = if (outline.progress > 0.66f) Ready else Amber
+        drawPath(path, color.copy(alpha = 0.15f + 0.35f * outline.progress))
+        drawPath(path, color, style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round))
+    }
+}

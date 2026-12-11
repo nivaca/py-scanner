@@ -1,37 +1,40 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
- * El análisis de cada cuadro de la cámara: busca la página con el modelo y,
- * si este no la ve clara, con el método clásico; suaviza el contorno de un
- * cuadro a otro y lo entrega en coordenadas de 0 a 1 de la zona visible,
- * listas para dibujarlas sobre la vista previa.
+ * El análisis de cada cuadro de la cámara: busca la página, suaviza el
+ * contorno de un cuadro a otro, lleva la cuenta de la foto automática y lo
+ * entrega todo en coordenadas de 0 a 1 de la imagen, para dibujarlo encima
+ * de la vista previa.
  */
 package io.github.nivaca.pyscanner
 
+import android.os.SystemClock
 import android.util.Log
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
-import io.github.nivaca.pyscanner.imageprocessing.ClassicDetector
-import io.github.nivaca.pyscanner.imageprocessing.Detection
-import io.github.nivaca.pyscanner.imageprocessing.ModelDetector
-import io.github.nivaca.pyscanner.imageprocessing.PageDetector
-import io.github.nivaca.pyscanner.imageprocessing.Point
+import io.github.nivaca.pyscanner.imageprocessing.AutoShutter
+import io.github.nivaca.pyscanner.imageprocessing.PageProcessor
 import io.github.nivaca.pyscanner.imageprocessing.Quad
 import io.github.nivaca.pyscanner.imageprocessing.Stabilizer
-import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
-import org.opencv.core.Rect
 import org.opencv.imgproc.Imgproc
 
-/** A page outline in the visible area, with corners from 0 to 1, and who found it. */
-data class Outline(val quad: Quad, val detection: Detection)
+/**
+ * What the analysis of a frame found: the outline (corners from 0 to 1),
+ * the progress towards an automatic photo, and the frame's width over
+ * height, upright.
+ */
+data class Outline(val quad: Quad?, val progress: Float, val aspect: Float)
 
 class PageAnalyzer(
-    private val model: PageModel?,
-    private val onOutline: (Outline?) -> Unit,
+    private val finder: () -> PageFinder,
+    private val auto: () -> Boolean,
+    private val onOutline: (Outline) -> Unit,
+    private val onShoot: () -> Unit,
 ) : ImageAnalysis.Analyzer {
 
     private val stabilizer = Stabilizer()
+    private val shutter = AutoShutter()
 
     // Tiempos de análisis, para el registro (adb logcat -s PageAnalyzer)
     private var frames = 0
@@ -40,44 +43,37 @@ class PageAnalyzer(
     override fun analyze(image: ImageProxy) {
         val started = System.nanoTime()
         // CameraX espera a que se cierre el cuadro para mandar el siguiente
-        image.use { onOutline(outline(it)) }
+        image.use { analyse(it) }
         nanos += System.nanoTime() - started
         // Every 30 frames, the mean time of one
         if (++frames == 30) {
-            Log.d("PageAnalyzer", "%.0f ms a frame (%dx%d), model %s".format(
-                nanos / 30e6, image.width, image.height, if (model != null) "on" else "off"))
+            Log.d("PageAnalyzer", "%.0f ms a frame (%dx%d)".format(nanos / 30e6, image.width, image.height))
             frames = 0; nanos = 0
         }
     }
 
-    private fun outline(image: ImageProxy): Outline? {
-        val rgba = toMat(image) ?: return null
+    private fun analyse(image: ImageProxy) {
+        val rgba = toMat(image) ?: return
         val rgb = Mat()
-        val grey = Mat()
         try {
             // Upright, as it is seen on the screen
-            rotate(rgba, image.imageInfo.rotationDegrees)
+            PageProcessor.rotate(rgba, image.imageInfo.rotationDegrees)
             Imgproc.cvtColor(rgba, rgb, Imgproc.COLOR_RGBA2RGB)
-            Imgproc.cvtColor(rgba, grey, Imgproc.COLOR_RGBA2GRAY)
             val width = rgb.width().toDouble()
             val height = rgb.height().toDouble()
-
-            // El modelo trabaja a 256 × 256: se lleva su contorno a la imagen
-            val byModel = model?.let { m ->
-                ModelDetector.detect(m.probabilities(rgb), ModelDetector.SIZE, ModelDetector.SIZE)?.let {
-                    it.copy(quad = scale(it.quad, width / ModelDetector.SIZE, height / ModelDetector.SIZE))
-                }
-            }
-            val found = PageDetector.choose(byModel) { ClassicDetector.detect(grey) }
+            val found = finder().find(rgb)
             // Smoothing in pixels of the analysed image, then to 0..1
-            val steady = stabilizer.update(found?.quad) ?: return null
-            return Outline(scale(steady, 1 / width, 1 / height), found!!)
+            val steady = stabilizer.update(found?.quad)
+            val state = if (auto()) shutter.update(steady, found?.confidence ?: 0.0, SystemClock.elapsedRealtime())
+                        else AutoShutter.State(0f, false)
+            onOutline(Outline(steady?.let { PageFinder.scale(it, 1 / width, 1 / height) }, state.progress, (width / height).toFloat()))
+            if (state.shoot) onShoot()
         } finally {
-            listOf(rgba, rgb, grey).forEach { it.release() }
+            rgba.release(); rgb.release()
         }
     }
 
-    // El cuadro en RGBA, recortado a la zona que se ve en la pantalla
+    // El cuadro en RGBA, recortado a su zona útil
     private fun toMat(image: ImageProxy): Mat? {
         val plane = image.planes.firstOrNull() ?: return null
         val full = Mat(image.height, image.width, CvType.CV_8UC4)
@@ -97,21 +93,9 @@ class PageAnalyzer(
             }
         }
         val crop = image.cropRect
-        val cropped = full.submat(Rect(crop.left, crop.top, crop.width(), crop.height())).clone()
+        if (crop.width() == image.width && crop.height() == image.height) return full
+        val cropped = full.submat(org.opencv.core.Rect(crop.left, crop.top, crop.width(), crop.height())).clone()
         full.release()
         return cropped
-    }
-
-    private fun rotate(mat: Mat, degrees: Int) {
-        when (degrees) {
-            90 -> Core.rotate(mat, mat, Core.ROTATE_90_CLOCKWISE)
-            180 -> Core.rotate(mat, mat, Core.ROTATE_180)
-            270 -> Core.rotate(mat, mat, Core.ROTATE_90_COUNTERCLOCKWISE)
-        }
-    }
-
-    private fun scale(q: Quad, sx: Double, sy: Double): Quad {
-        val c = q.corners.map { Point(it.x * sx, it.y * sy) }
-        return Quad(c[0], c[1], c[2], c[3])
     }
 }

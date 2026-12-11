@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- La cámara, para fotografiar las páginas. Sin internet: todo se hace en el teléfono. -->
+    <!-- La cámara, para fotografiar las páginas. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Internet, solo para bajar los datos de un idioma del reconocimiento de texto, cuando se pide;
+         todo lo demás se hace en el teléfono. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Pages can also come from the gallery, so a device without a camera may still install it -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
@@ -27,5 +30,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Shares exported files (cache/share only) with the app chosen -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

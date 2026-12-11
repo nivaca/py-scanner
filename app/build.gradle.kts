@@ -22,13 +22,14 @@ val keystore = Properties().apply {
 // un binario de 5 MB. A diferencia de FairScan, aquí se comprueba su suma
 // SHA-256: el APK lleva siempre el mismo modelo.
 abstract class DownloadModel : DefaultTask() {
+    @get:org.gradle.api.tasks.Input abstract val fileName: Property<String>
     @get:org.gradle.api.tasks.Input abstract val url: Property<String>
     @get:org.gradle.api.tasks.Input abstract val sha256: Property<String>
     @get:org.gradle.api.tasks.OutputDirectory abstract val outputDirectory: DirectoryProperty
 
     @org.gradle.api.tasks.TaskAction
     fun download() {
-        val file = outputDirectory.file("page-model.tflite").get().asFile
+        val file = outputDirectory.file(fileName).get().asFile
         fun sum(f: File) = MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
         // Already there and right: nothing to do (also offline)
         if (file.isFile && sum(file) == sha256.get()) return
@@ -46,9 +47,26 @@ abstract class DownloadModel : DefaultTask() {
 
 val downloadModel = tasks.register<DownloadModel>("downloadModel") {
     // fairscan-segmentation-model 1.2.0: DeepLabV3+ con MobileNetV2, 256 × 256
+    fileName = "page-model.tflite"
     url = "https://github.com/pynicolas/fairscan-segmentation-model/releases/download/v1.2.0/fairscan-segmentation-model.tflite"
     sha256 = "96e14d7e610dd0c27b768b228fbc553b4ec119ebe68f3a3594029a25400691d2"
     outputDirectory = layout.buildDirectory.dir("model")
+}
+
+// Los datos de Tesseract para inglés y español, que van en el APK: los
+// «fast» de tessdata_fast (Apache-2.0), del mismo commit que la tabla de
+// assets/tessdata.tsv, comprobados igual que el modelo
+val tessdataCommit = "87416418657359cb625c412a48b6e1d6d41c29bd"
+val downloadTessdata = listOf(
+    "eng" to "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "spa" to "6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464",
+).map { (code, sum) ->
+    tasks.register<DownloadModel>("downloadTessdata-$code") {
+        fileName = "tessdata/$code.traineddata"
+        url = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/$tessdataCommit/$code.traineddata"
+        sha256 = sum
+        outputDirectory = layout.buildDirectory.dir("tessdata-$code")
+    }
 }
 
 android {
@@ -73,6 +91,8 @@ android {
         // x86_64): van solo en la versión debug, para el emulador.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            // -PwithX86: también x86_64, para probar la versión release en el emulador
+            if (providers.gradleProperty("withX86").isPresent) abiFilters += "x86_64"
         }
     }
 
@@ -120,6 +140,8 @@ android {
     // LiteRT maps the model straight from the APK, so it must not be compressed
     androidResources {
         noCompress += "tflite"
+        // Los datos de Tesseract tampoco: se copian, y ya vienen comprimidos
+        noCompress += "traineddata"
     }
 
     packaging {
@@ -143,6 +165,7 @@ dependencies {
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
@@ -159,6 +182,9 @@ dependencies {
     // Runs the model that finds the page
     implementation(libs.litert)
 
+    // Recognises the text (Tesseract and Leptonica, built for Android)
+    implementation(libs.tesseract4android)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
@@ -172,6 +198,7 @@ androidComponents {
         variant.sources.assets?.addStaticSourceDirectory(rootProject.file("LICENSES").path)
         // y el modelo, bajado y comprobado antes
         variant.sources.assets?.addGeneratedSourceDirectory(downloadModel, DownloadModel::outputDirectory)
+        downloadTessdata.forEach { variant.sources.assets?.addGeneratedSourceDirectory(it, DownloadModel::outputDirectory) }
     }
 }
 

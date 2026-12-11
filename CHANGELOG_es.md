@@ -30,3 +30,7 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
   documento invertido, ordenado por la fecha de las fotos o con sus
   anversos y reversos intercalados; un borrado o un cambio del orden
   deshecho desde una barra al pie.
+- La pantalla de la cámara: el disparador en el centro, entre la
+  importación y la última página (con el número de páginas, que abre la
+  cuadrícula); con el teléfono apaisado, la imagen cabe y los mandos van a
+  los lados.

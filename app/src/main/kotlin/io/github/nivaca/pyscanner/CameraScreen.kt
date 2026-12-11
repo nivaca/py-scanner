@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
  * La pantalla de la cámara: la imagen entera del sensor (4:3, sin recortar),
- * el contorno de la página encima, y los mandos: el disparador, la foto
- * automática, la importación desde la galería y el paso a las páginas.
+ * el contorno de la página encima, y los mandos: arriba la foto automática
+ * y los ajustes; abajo la importación desde la galería, el disparador en el
+ * centro y la última página, que lleva a todas.
  * Vista previa, análisis y foto usan la misma imagen del sensor, así que el
  * contorno cae en su sitio y la foto es lo que se ve.
  */
@@ -33,12 +34,15 @@ import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -49,10 +53,14 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,7 +80,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -104,57 +114,94 @@ fun CameraScreen(vm: ScannerViewModel) {
         if (uris.isNotEmpty()) vm.import(uris)
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        // Apaisado, los mandos van en columnas a los lados de la imagen
+        val wide = maxWidth > maxHeight
         if (granted) {
             Camera(vm, Modifier.align(Alignment.Center))
         } else {
             Permission(refused, onAsk = { ask.launch(Manifest.permission.CAMERA) }, modifier = Modifier.align(Alignment.Center))
         }
+        val gallery = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        val shutter = @Composable { Shutter(enabled = granted && !vm.capturing, onClick = { vm.shoot() }) }
 
-        // Arriba: la foto automática y la galería
-        Row(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FilterChip(
-                selected = vm.settings.autoCapture,
-                onClick = { vm.settings.autoCapture(!vm.settings.autoCapture) },
-                label = { Text(stringResource(R.string.auto_capture)) },
-                colors = FilterChipDefaults.filterChipColors(labelColor = Color.White),
-            )
-            Row {
-                TextButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                    Text(stringResource(R.string.import_photos), color = Color.White)
-                }
-                TextButton(onClick = { vm.screen = Screen.Settings }) {
-                    Text(stringResource(R.string.settings), color = Color.White)
-                }
+        if (!wide) {
+            // Arriba: la foto automática a la izquierda, los ajustes a la derecha
+            Row(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AutoChip(vm)
+                SettingsButton(vm)
+            }
+            // Below, three slots of the same width, so the shutter is in the middle
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { ImportButton(gallery) }
+                shutter()
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LastPage(vm) }
+            }
+        } else {
+            // A la izquierda: la foto automática arriba, los ajustes abajo
+            Column(
+                Modifier.align(Alignment.CenterStart).fillMaxHeight().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.Start,
+            ) {
+                AutoChip(vm)
+                SettingsButton(vm)
+            }
+            // On the right, the same three slots, from top to bottom
+            Column(
+                Modifier.align(Alignment.CenterEnd).fillMaxHeight().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LastPage(vm) }
+                shutter()
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { ImportButton(gallery) }
             }
         }
+    }
+}
 
-        // Abajo: las páginas hechas, el disparador y «Listo»
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val last = vm.pages.lastOrNull()
-            Box(Modifier.size(64.dp)) {
-                if (last != null) {
-                    PageThumbnail(vm, last, Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))
-                        .clickable { vm.screen = Screen.Pages })
-                }
-            }
-            Shutter(enabled = granted && !vm.capturing, onClick = { vm.shoot() })
-            Box(Modifier.size(width = 120.dp, height = 64.dp), contentAlignment = Alignment.Center) {
-                if (vm.pages.isNotEmpty()) {
-                    Button(onClick = { vm.screen = Screen.Pages }) {
-                        Text(stringResource(R.string.done_pages, vm.pages.size))
-                    }
-                }
-            }
-        }
+// Turns the automatic photo on and off
+@Composable
+private fun AutoChip(vm: ScannerViewModel) = FilterChip(
+    selected = vm.settings.autoCapture,
+    onClick = { vm.settings.autoCapture(!vm.settings.autoCapture) },
+    label = { Text(stringResource(R.string.auto_capture)) },
+    colors = FilterChipDefaults.filterChipColors(labelColor = Color.White),
+)
+
+@Composable
+private fun SettingsButton(vm: ScannerViewModel) = TextButton(onClick = { vm.screen = Screen.Settings }) {
+    Text(stringResource(R.string.settings), color = Color.White)
+}
+
+// La galería, con un borde para que se vea también sobre la imagen clara
+@Composable
+private fun ImportButton(onClick: () -> Unit) = OutlinedButton(
+    onClick = onClick,
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Black.copy(alpha = 0.35f)),
+) {
+    Text(stringResource(R.string.import_photos), color = Color.White)
+}
+
+/** The last page, with how many there are; it leads to the pages. */
+@Composable
+private fun LastPage(vm: ScannerViewModel) {
+    val last = vm.pages.lastOrNull() ?: return
+    val done = stringResource(R.string.done_pages, vm.pages.size)
+    val shape = RoundedCornerShape(6.dp)
+    BadgedBox(badge = { Badge { Text("${vm.pages.size}") } }) {
+        PageThumbnail(vm, last, Modifier.size(width = 52.dp, height = 68.dp).clip(shape)
+            .border(2.dp, Color.White, shape)
+            .clickable { vm.screen = Screen.Pages }
+            .semantics { contentDescription = done; role = Role.Button })
     }
 }
 
@@ -244,7 +291,8 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
     }
 
     // La imagen con la forma del sensor, centrada; el contorno en la misma caja
-    Box(modifier.fillMaxWidth().aspectRatio(outline.aspect)) {
+    // (sin fillMaxWidth: apaisada, la altura manda y la imagen no se sale)
+    Box(modifier.aspectRatio(outline.aspect)) {
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
         PageOutline(outline, Modifier.fillMaxSize())
         if (vm.capturing) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))

@@ -27,3 +27,6 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
   the document reversed, sorted by the date of the photos, or with its
   fronts and backs put together; a deletion or a change of the order
   undone from a bar at the bottom.
+- The camera screen: the shutter in the middle, between the import and
+  the last page (with the number of pages, opening the grid); with the
+  phone turned sideways, the preview fits and the controls go to the sides.

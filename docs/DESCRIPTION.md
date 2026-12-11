@@ -437,6 +437,17 @@ the top, wherever it goes. Now, before each change of the whole order, the
 grid is told to stay where it is, as the dragging already did when the
 first visible page moved.
 
+The camera screen was put right at the same time. The shutter was not in
+the middle: the slots beside it, the last page on the left and the button
+"Done" on the right, had different widths. Now the bottom row has three
+slots of the same width: the import from the gallery on the left, the
+shutter in the middle, and on the right the last page, with the number of
+pages on a badge, which opens the grid as "Done" did. Above are only the
+automatic photo, on the left, and the settings, on the right. With the
+phone turned sideways the preview used to come out taller than the
+screen, because it always took the whole width. Now it fits on either
+side, and the controls go in two columns beside it.
+
 
 Testing
 -------

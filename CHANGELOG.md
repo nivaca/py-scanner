@@ -3,6 +3,11 @@
 All notable changes to py-scanner, a scanner of documents for Android. The
 source is on [GitHub](https://github.com/nivaca/py-scanner).
 
+## Unreleased
+
+- The cleaning tells print from light: bands, boxes, photos and pages printed in colour keep their colour instead of turning pale, with no halos along their edges, and shadows still go, also when the shade has another colour than the lit paper.
+- Black and white judges each point against its surroundings: text on grey rows and light boxes stays, the edge of a hard shadow no longer becomes a black line, and large dark areas stay black.
+
 ## 1.2 — 2026-12-11
 
 - The text recognition has a panel of its own: the switch at the top, then the languages, those in use first, then those already on the phone, then those that can be downloaded, with a search field. The settings show in one line whether it is on and with which languages.

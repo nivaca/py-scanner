@@ -51,10 +51,10 @@ Lo que hace
   las fotos o intercalar sus anversos y reversos, para hojas impresas por
   las dos caras. Un borrado, o un cambio del orden, se puede deshacer.
 
-No hay cuenta, ni nube propia, ni límite de páginas. Hay dos debilidades
-conocidas: las fotografías impresas en una página salen demasiado duras en
-color, y el blanco y negro pierde el texto impreso sobre franjas de color;
-para esas páginas es mejor el gris, o el original.
+No hay cuenta, ni nube propia, ni límite de páginas. El lápiz que en la
+foto apenas se ve sigue tenue tras la limpieza, y en blanco y negro las
+fotografías impresas en una página quedan solo esbozadas; para esas
+páginas es mejor el gris, o el original.
 
 
 Instalación

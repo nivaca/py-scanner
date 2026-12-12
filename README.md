@@ -49,10 +49,10 @@ What it does
   photos, or have its fronts and backs put together, for sheets printed on
   both sides. A deletion, or a change of the order, can be undone.
 
-There is no account, no cloud of its own and no limit of pages. Two
-weaknesses are known: photographs printed on a page come out too hard in
-colour, and black and white loses text printed over bands of colour; grey,
-or the original, is better for such pages.
+There is no account, no cloud of its own and no limit of pages. Pencil
+that is faint in the photo stays faint after the cleaning, and in black
+and white photographs printed on a page are only a rough sketch; for such
+pages grey, or the original, is better.
 
 
 Installing

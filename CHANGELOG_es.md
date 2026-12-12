@@ -3,6 +3,11 @@
 Los cambios de py-scanner, un escáner de documentos para Android. El código
 está en [GitHub](https://github.com/nivaca/py-scanner).
 
+## Sin publicar
+
+- La limpieza distingue lo impreso de la luz: las franjas, los recuadros, las fotos y las páginas impresas en color conservan su color en lugar de palidecer, sin halos en sus bordes, y las sombras se siguen yendo, también cuando la sombra tiene otro color que el papel iluminado.
+- El blanco y negro juzga cada punto según lo que lo rodea: el texto sobre filas grises y recuadros claros queda, el borde de una sombra dura ya no se vuelve una línea negra, y las zonas oscuras grandes siguen negras.
+
 ## 1.2 — 2026-12-11
 
 - El reconocimiento del texto tiene su propio panel: arriba el interruptor, luego los idiomas, primero los que están en uso, después los que ya están en el teléfono y al final los que se pueden bajar, con un buscador. Los ajustes dicen en una línea si está activado y con qué idiomas.

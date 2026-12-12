@@ -6,7 +6,7 @@ phone's camera: it finds the page in the picture, straightens it, cleans it
 up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
-from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.2. Here I explain how it was made, in fifteen stages.
+from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.2. Here I explain how it was made, in sixteen stages.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -315,7 +315,7 @@ original is only straightened. The default mode is chosen in the settings.
 Two weaknesses remain, and I saw them in a test PDF. Photographs printed
 on a page come out too hard in colour, and black and white loses the text
 printed over bands of colour. For such pages grey, or the original, is
-better.
+better. Stage 16 came back to both.
 
 
 7. The PDF
@@ -682,11 +682,70 @@ chosen the text is not read, and once they change, the words of every
 page are dropped and read again with the new ones.
 
 
+16. Cleaning that tells print from light
+----------------------------------------
+
+The two weaknesses of stage 6 had one cause, and I found it once I had real
+photos to look at: the 117 photos of FairScan's set of validation whose
+corners are marked, straightened as the app does it and passed through the
+cleaning. The light was estimated as what is left once the text is erased,
+and a maximum filter only erases what is small. A coloured band wider than
+a few letters, a box, a photo or a whole green page survived it, was taken
+for paper under coloured light, and was "corrected" towards white, with
+halos of colour along its edges. In black and white the fault showed the
+other way round: one threshold for the whole page turned a narrow grey row
+of a table into a black bar with its text inside, lost the text of light
+boxes and faint pen, and drew the hard edge of a shadow as a thick black
+line.
+
+The light is now measured on the paper alone. The question is which parts
+of the page are paper, and colour does not answer it: in one photo the lit
+paper was bluish and the shaded paper neutral grey, as far apart as white
+paper and a pink band. What answers it is the edge. A shadow fades in, and
+even a hard one leaves only a soft step on the small copy; a printed area
+begins at once. So the small copy, without its letters, is cut along its
+sharp steps, and each area is judged by itself: it is paper if a fifth of
+it at least is bright and of the paper's colour, which shaded paper joined
+to the lit paper always is, and a band or a photo closed off by its edges is
+not. Inside the paper, points of a strong colour are taken as print too,
+for bands whose edge is weak somewhere. The light is then measured where
+there is paper and filled in under the rest from the paper around it, at
+three scales, by a normalised convolution (Knutsson and Westin, 1993): the
+light is blurred together with a mask of the paper and divided by the
+blurred mask. All this runs on the copy of 256 pixels, in a few
+milliseconds; the code is in `PaperLight.kt`. The colour mode also darkens
+its middle tones a little less than before.
+
+Black and white now judges each point against its own surroundings, by the
+threshold of Sauvola and Pietikäinen ("Adaptive document image
+binarization", 2000): black if darker than the mean around it, lowered by
+an amount that depends on how much the surroundings vary. Text on a grey
+or coloured row stays black and the row goes white, but for a thin
+outline; a shadow's edge, already softened by the even light, leaves
+nothing. I tried its constant k at 0.2, 0.15 and 0.1: at 0.2 thin and
+faint strokes broke, at 0.1 the shadow's edge began to show again, and
+0.15 kept the strokes of print and pen whole without it. On its own, the
+method turns a large black area into its outline, so what is very dark
+(below 100 of 255) is always black. The mean and the deviation are taken
+at half the size: on seven pages fewer than 0.8 % of the points changed,
+and the memory needed went down to a quarter, which matters at 3,508
+pixels. A page that size takes 50 to 110 ms per mode on the laptop.
+
+I tried each step on twelve hard pages first (magazines with photos and
+bands of colour, forms in shadow, a table with grey rows, a letter crossed
+by a hard shadow, a map, a notebook) and then on all 117, in a copy of the
+code in Python, and only then wrote it in Kotlin; on the same pages the two
+differed by less than one level of colour on average. The photos stay out
+of the project, as in stage 3. Some things are not mended: pencil that is
+faint in the photo stays faint, and photographs in black and white are
+still only a rough sketch.
+
+
 Testing
 -------
 
-There are 75 tests that `tools/test.sh` runs in parallel, and one more
-that runs on a phone or the emulator. 40 test the treatment of images on
+There are 78 tests that `tools/test.sh` runs in parallel, and one more
+that runs on a phone or the emulator. 43 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
 85° in steps of 5°, the fixed order of a page at exactly 45°, the area,
@@ -711,10 +770,14 @@ Four test the real proportions: an A4 sheet projected by a camera of known
 focal length, tilted and turned in several ways, gives back 210 / 297
 within 0.005, and within 0.01 when the focal length is estimated; at 40°
 the simple rule misses by more than 0.05; and the size loses no detail.
-Three test the cleaning, on a page with text, a shadow on one side and a
-yellow light: in colour the paper comes out white and neutral and the
-text dark; in grey too; in black and white only black and white remain,
-with the text black also in the shadow; the original is left untouched.
+Six test the cleaning, on drawn pages with text and a shadow on one side.
+With a yellow light, in colour the paper comes out white and neutral and
+the text dark; in grey too; in black and white only black and white
+remain, with the text black also in the shadow; the original is left
+untouched. A green band with sharp edges stays green and does not lighten
+in the shadow, while the paper around it goes white; in black and white, a
+narrow grey row of a table keeps its text black and goes mostly white, and
+a large black area stays black.
 One tests how much a photo is reduced as it is decoded: an eighth at 50
 megapixels, a quarter at 12, no less than 960 pixels on its longer side.
 Three test the automatic photo: one photo after the hold, another only
@@ -786,8 +849,8 @@ one in use that could not be taken out, and the text of the 14 pages read
 again after the change.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 86 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 9,450
-lines: 3,350 of Kotlin in the app, 1,590 in the treatment of images (320
-of them FairScan's `ContourOrientation.kt`), 1,080 in their tests, and
+py-scanner has 87 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 9,720
+lines: 3,350 of Kotlin in the app, 1,810 in the treatment of images (320
+of them FairScan's `ContourOrientation.kt`), 1,140 in their tests, and
 2,220 in the tools and their tests.

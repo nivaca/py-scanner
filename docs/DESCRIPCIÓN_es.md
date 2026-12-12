@@ -103,9 +103,9 @@ Está escrita en Kotlin 2.4, con el Android Gradle Plugin 9.5 y Gradle 9.9.
 Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
-documentación y el envoltorio de Gradle, son 86 archivos propios y unas
-9450 líneas: 3350 de Kotlin en la app, 1590 en el tratamiento de imágenes
-(320 de FairScan), 1080 en sus pruebas y 2220 en las herramientas de
+documentación y el envoltorio de Gradle, son 87 archivos propios y unas
+9720 líneas: 3350 de Kotlin en la app, 1810 en el tratamiento de imágenes
+(320 de FairScan), 1140 en sus pruebas y 2220 en las herramientas de
 publicación.
 
 ### Encontrar la página
@@ -124,10 +124,13 @@ que no se confunde con una página girada 45°.
 `Proportions` sigue a Zhang y He (2007): de las cuatro esquinas y la
 distancia focal saca la razón real entre ancho y alto. La focal la da la
 cámara o la EXIF de una foto importada; si no, se estima con las esquinas
-o se supone de 0,75 del lado mayor. `Enhance` divide cada canal por una
-estimación de la luz del papel (filtro de máximo y suavizado sobre una
-copia de 256 píxeles); luego el blanco y negro aplica un umbral de Otsu
-acotado entre 150 y 215, y el modo de pizarra aviva los colores.
+o se supone de 0,75 del lado mayor. `Enhance` divide cada canal por la
+luz del papel, que `PaperLight` mide solo en el papel: en una copia de 256
+píxeles sin letras, una zona cerrada por bordes nítidos (una franja, una
+foto) es papel solo si tiene su color, y la sombra, de borde suave, sigue
+unida a él; bajo lo impreso, la luz se rellena con una convolución
+normalizada. El blanco y negro usa el umbral local de Sauvola (k = 0,15),
+y lo muy oscuro queda negro.
 
 ### El PDF
 
@@ -156,9 +159,8 @@ mientras otro trabajo escribe.
 
 ### El orden de las páginas
 
-Una página mantenida pulsada se arrastra a otro sitio, y cerca de los
-bordes la cuadrícula se desplaza sola. Compose no trae arrastre en sus
-cuadrículas; el de la app se escribió tras leer el ejemplo de AndroidX
+Una página mantenida pulsada se arrastra a otro sitio. El arrastre se
+escribió tras leer el ejemplo de AndroidX
 (`LazyGridDragAndDropDemo.kt`, Apache 2.0), pero sigue al dedo y no al
 centro de la página. Soltada sin moverla, la página queda elegida; las
 elegidas se borran juntas o van al principio o al final. El documento se
@@ -172,15 +174,15 @@ ofrece deshacerlo, y los archivos se van cuando se cierra.
 Android guarda sin comprimir las bibliotecas nativas, y la primera
 compilación debug pesaba 142 MB, 56 de ellos del OpenCV para x86_64. El APK
 release lleva solo las compilaciones para ARM, comprimidas: unos 43 MB con
-el modelo, LiteRT, Tesseract y los datos de dos idiomas. La debug añade
-x86_64 para el emulador, y la release también con `-PwithX86`. Gradle
+el modelo, LiteRT, Tesseract y los datos de dos idiomas; la debug añade
+x86_64. Gradle
 quita los símbolos nativos solo si encuentra su propio NDK; para que el APK
 no dependa de la máquina, la compilación los conserva siempre.
 
 ## Validación
 
-Hay 75 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
-en un teléfono o el emulador. 40 son del tratamiento de imágenes, en la
+Hay 78 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+en un teléfono o el emulador. 43 son del tratamiento de imágenes, en la
 JVM: seis de la geometría (el orden de las esquinas en sus 24
 permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
 justos; el área, la convexidad, los ángulos, el tamaño y el escalado); tres
@@ -188,8 +190,10 @@ del enderezado; seis de lo que rodea al modelo; cuatro del método clásico,
 sobre fotos dibujadas con texto, luz desigual y ruido; cuatro de la
 elección y el suavizado; cuatro de las proporciones (una hoja A4 proyectada
 en varias posturas da 210 / 297 con un error de 0,005, o de 0,01 con la
-focal estimada); tres de la limpieza (papel blanco y texto oscuro pese a
-una sombra y una luz amarilla); una de la reducción al descomprimir una foto; tres de la foto automática; tres de la
+focal estimada); seis de la limpieza (papel blanco y texto oscuro pese a
+una sombra y una luz amarilla; una franja verde que sigue verde; una fila
+gris estrecha que en blanco y negro conserva su texto; una zona negra que
+sigue negra); una de la reducción al descomprimir una foto; tres de la foto automática; tres de la
 compresión de fax, que el lector de TIFF de Java debe devolver píxel a
 píxel; y tres del PDF. Cuatro son de los recursos de la app (los textos y
 los plurales en los dos idiomas, los apóstrofos, las licencias), seis del
@@ -206,6 +210,12 @@ pasados por el código en Kotlin: con los tres cortes se hallaron 178
 páginas, 159 bien (solapamiento con la página marcada a mano de 0,9 o
 más), con un solapamiento medio de 0,945; el método clásico halló 65. Esas
 fotos no pueden usarse con fines comerciales y quedan fuera del proyecto.
+Las 117 que tienen marcadas sus esquinas sirvieron después para ajustar la
+limpieza, primero en una copia del código en Python: con la luz medida
+solo en el papel, las franjas, los recuadros y las páginas de color
+conservan su color, y las sombras se van igual; en blanco y negro, el
+texto sobre filas grises y recuadros claros queda. La versión en Kotlin
+difiere de la de Python en menos de un nivel de color de media.
 
 La app se probó además en el emulador (Android 16, x86_64): fotos con el
 disparador y con la tecla de volumen; el editor de esquinas, abierto solo

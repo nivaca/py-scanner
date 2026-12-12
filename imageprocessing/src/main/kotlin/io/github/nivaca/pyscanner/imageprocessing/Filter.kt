@@ -30,11 +30,11 @@ enum class Filter {
 }
 
 /**
- * The cleaning. The paper's light is estimated across the page (what is
- * left once the text is erased by a maximum filter and the rest
- * smoothed), and each pixel divided by it: shadows, uneven light and the
- * colour of the light go, and the paper becomes white. Then each mode
- * adds its own touch.
+ * The cleaning. The light on the paper is estimated across the page
+ * ([PaperLight]: measured on the paper only, so that printed colour is not
+ * taken for coloured light), and each pixel divided by it: shadows, uneven
+ * light and the colour of the light go, and the paper becomes white. Then
+ * each mode adds its own touch.
  *
  * Dividing by an estimate of the background is an old and common method;
  * MakeACopy (Apache-2.0) and LiveEdgeDetection (Apache-2.0), among the
@@ -45,7 +45,7 @@ object Enhance {
     /** [bgr] (8 bits, 3 channels) cleaned up: 3 channels, or 1 for [Filter.grey]. */
     fun apply(bgr: Mat, filter: Filter): Mat = when (filter) {
         Filter.ORIGINAL -> bgr.clone()
-        Filter.COLOR -> evened(bgr).also { curve(it, 1.25) }
+        Filter.COLOR -> evened(bgr).also { curve(it, 1.15) }
         Filter.GREY -> {
             val even = evened(bgr)
             Mat().also { Imgproc.cvtColor(even, it, Imgproc.COLOR_BGR2GRAY); even.release(); curve(it, 1.4) }
@@ -56,31 +56,12 @@ object Enhance {
 
     /** Each channel divided by the light of the paper: paper becomes white. */
     fun evened(bgr: Mat): Mat {
-        val background = background(bgr)
+        val light = PaperLight.of(bgr)
         val out = Mat()
-        // out = bgr / fondo × 255, con saturación en 255
-        Core.divide(bgr, background, out, 255.0)
-        background.release()
+        // out = bgr / luz × 255, con saturación en 255
+        Core.divide(bgr, light, out, 255.0)
+        light.release()
         return out
-    }
-
-    // La luz del papel: la imagen reducida, sin texto (filtro de máximo) y suavizada
-    private fun background(bgr: Mat): Mat {
-        val scale = 256.0 / maxOf(bgr.width(), bgr.height())
-        val small = Mat()
-        Imgproc.resize(bgr, small, CvSize(), scale, scale, Imgproc.INTER_AREA)
-        // A maximum filter of ~1/30 of the page erases letters and lines
-        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, CvSize(9.0, 9.0))
-        Imgproc.dilate(small, small, kernel)
-        kernel.release()
-        Imgproc.medianBlur(small, small, 7)
-        Imgproc.GaussianBlur(small, small, CvSize(0.0, 0.0), 4.0)
-        // Never divide by (almost) zero: a black area stays black
-        Core.max(small, Scalar(16.0, 16.0, 16.0), small)
-        val big = Mat()
-        Imgproc.resize(small, big, bgr.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
-        small.release()
-        return big
     }
 
     // Oscurece los tonos medios (γ > 1) y deja el blanco y el negro
@@ -96,12 +77,57 @@ object Enhance {
         val grey = Mat()
         Imgproc.cvtColor(even, grey, Imgproc.COLOR_BGR2GRAY)
         even.release()
-        // With the paper white, one threshold serves the whole page. Otsu's
-        // is kept between limits: on a nearly empty page it would go wild.
+        val bin = sauvola(grey)
+        // Lo muy oscuro es negro siempre: un fondo negro no se vuelve contorno
+        val dark = Mat()
+        Core.compare(grey, Scalar(DARK), dark, Core.CMP_LT)
+        bin.setTo(Scalar(0.0), dark)
+        dark.release(); grey.release()
+        return bin
+    }
+
+    // Por debajo de esto (de 255), negro sin más
+    private const val DARK = 100.0
+
+    /**
+     * Sauvola's local threshold (J. Sauvola and M. Pietikäinen, "Adaptive
+     * document image binarization", Pattern Recognition 33, 2000): a point
+     * is black if darker than `m (1 + k (s / R - 1))`, with `m` and `s` the
+     * mean and the deviation around it. Each point is judged against its own
+     * surroundings, so text on a grey or coloured band stays, and the band
+     * goes white. The statistics are taken at half size (the same result,
+     * and a quarter of the memory), on a window of 1/45 of the page.
+     */
+    internal fun sauvola(grey: Mat, k: Double = 0.15, range: Double = 128.0): Mat {
+        val half = Mat()
+        Imgproc.resize(grey, half, CvSize(), 0.5, 0.5, Imgproc.INTER_AREA)
+        val f = Mat()
+        half.convertTo(f, CvType.CV_32F)
+        half.release()
+        val win = (maxOf(f.width(), f.height()) / 45) or 1
+        val size = CvSize(win.toDouble(), win.toDouble())
+        // Media y media de los cuadrados en la ventana
+        val mean = Mat(); val sq = Mat()
+        Imgproc.boxFilter(f, mean, -1, size, org.opencv.core.Point(-1.0, -1.0), true, Core.BORDER_REFLECT)
+        Core.multiply(f, f, sq)
+        Imgproc.boxFilter(sq, sq, -1, size, org.opencv.core.Point(-1.0, -1.0), true, Core.BORDER_REFLECT)
+        // s = sqrt(max(E[x²] - m², 0)), into sq
+        Core.multiply(mean, mean, f)
+        Core.subtract(sq, f, sq)
+        Core.max(sq, Scalar(0.0), sq)
+        Core.sqrt(sq, sq)
+        // t = m (1 + k (s / R - 1)) = m (1 - k) + m s k / R
+        Core.multiply(mean, sq, sq, k / range)
+        Core.addWeighted(mean, 1.0 - k, sq, 1.0, 0.0, f)
+        mean.release(); sq.release()
+        // El umbral a tamaño completo, en 8 bits
+        val t = Mat()
+        Imgproc.resize(f, t, grey.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+        f.release()
+        t.convertTo(t, CvType.CV_8U)
         val bin = Mat()
-        val otsu = Imgproc.threshold(grey, bin, 0.0, 255.0, Imgproc.THRESH_BINARY or Imgproc.THRESH_OTSU)
-        Imgproc.threshold(grey, bin, otsu.coerceIn(150.0, 215.0), 255.0, Imgproc.THRESH_BINARY)
-        grey.release()
+        Core.compare(grey, t, bin, Core.CMP_GT)
+        t.release()
         return bin
     }
 

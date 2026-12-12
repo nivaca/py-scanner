@@ -1,4 +1,4 @@
-# py-scanner 1.3: descripción
+# py-scanner 1.4: descripción
 
 ## Análisis
 

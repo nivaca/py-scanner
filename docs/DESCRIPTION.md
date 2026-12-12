@@ -6,7 +6,7 @@ phone's camera: it finds the page in the picture, straightens it, cleans it
 up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
-from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.3. Here I explain how it was made, in nineteen stages.
+from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.4. Here I explain how it was made, in nineteen stages.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL

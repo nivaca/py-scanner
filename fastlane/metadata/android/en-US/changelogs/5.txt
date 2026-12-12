@@ -1,0 +1,1 @@
+• An About window, from the settings: the version, what the app does, its author, its licence and the address of its code; and the licences of what the APK carries from others, with the whole text of each.

@@ -3,7 +3,7 @@
 Los cambios de py-scanner, un escáner de documentos para Android. El código
 está en [GitHub](https://github.com/nivaca/py-scanner).
 
-## Sin publicar
+## 1.4 — 2026-12-11
 
 - Una ventana «Acerca de», desde los ajustes: la versión, qué hace la app, su autor, su licencia y la dirección de su código; y las licencias de lo que el APK lleva de otros, con el texto entero de cada una.
 

@@ -6,7 +6,7 @@ phone's camera: it finds the page in the picture, straightens it, cleans it
 up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
-from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.2. Here I explain how it was made, in seventeen stages.
+from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.2. Here I explain how it was made, in eighteen stages.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -781,10 +781,28 @@ filter, and the new one goes; the old file is deleted only when the bar
 closes.
 
 
+18. Zooming in on a page
+------------------------
+
+The review showed each page whole, which on a phone is too small to judge
+whether a line of small print or a pencil note survived the cleaning. Now
+two fingers zoom the page shown, up to five times, about the point between
+them, and one finger moves it while it is enlarged; a double tap zooms to
+two and a half times at the point touched, or back to the whole page.
+The difficulty was the pager, which also listens to one finger. So with
+no zoom one finger is left to it, and the page slides to the next as
+before; zoomed, the pager stops sliding, and the back key first brings the
+page back whole. The page never moves past its own edges. While zoomed it
+is read from its file at up to 4000 pixels instead of 2000, so the
+enlarged text is sharp. Another page, a turn or new corners start without
+zoom; a new filter keeps it, so that two modes can be compared at the same
+place.
+
+
 Testing
 -------
 
-There are 83 tests that `tools/test.sh` runs in parallel, and one more
+There are 86 tests that `tools/test.sh` runs in parallel, and one more
 that runs on a phone or the emulator. 45 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
@@ -843,7 +861,9 @@ of the languages: plain ones, those with a script, the variants, and that
 no code of the table is left without a name in English or Spanish. Three
 test how much the original photo is reduced as it is read: a page of 12
 megapixels read whole, a large page reduced only while it keeps the
-finished size, and a small page in a huge photo. The other 21 are
+finished size, and a small page in a huge photo. Three test the zoom: the
+point between the fingers stays put, the scale stays between one and five,
+and the page always covers its box. The other 21 are
 those of `tools/zenodo.py`, copied with it.
 The test on the device runs the real model, as told in stage 3.
 
@@ -895,11 +915,16 @@ imported at once: a JPEG that its EXIF turns, a PNG, a HEIC, a mirrored
 JPEG and one of 64 megapixels. The four kept as they came had the same
 SHA-256 as the files in the gallery, the mirrored one was kept upright as
 PNG, and all five pages came out right. A page taken again and undone got
-its old photo back, and the file of the new one went.
+its old photo back, and the file of the new one went. The emulator's
+`input` command has no second finger, so the zoom was tried with touch
+events written to its touch device (`sendevent`, with a pressure, which
+it needs): a pinch in and out, panning to the edges, a swipe that moved
+the zoomed page and not the pager, double taps, a filter changed while
+zoomed, and the back key.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 89 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 9,950
-lines: 3,530 of Kotlin in the app, 1,820 in the treatment of images (320
+py-scanner has 91 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 10,150
+lines: 3,730 of Kotlin in the app, 1,820 in the treatment of images (320
 of them FairScan's `ContourOrientation.kt`), 1,170 in their tests, and
 2,220 in the tools and their tests.

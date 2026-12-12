@@ -9,6 +9,7 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
 - Black and white judges each point against its surroundings: text on grey rows and light boxes stays, the edge of a hard shadow no longer becomes a black line, and large dark areas stay black.
 - Two more modes of cleaning: soft grey, which removes the shadows without darkening the middle tones (for pencil and photographs), and original in grey, the page only straightened and turned grey.
 - Nothing is lost: pictures imported from the gallery are kept as they came, byte for byte and in their own format, instead of being reduced and compressed again; the finished page is made from the whole photo whenever its size needs it; and a retaken photo can be undone, with the old photo kept until then.
+- Zoom in the review: two fingers enlarge the page up to five times, one finger moves it while enlarged, and a double tap zooms in or back out; the enlarged page is read at full resolution.
 
 ## 1.2 — 2026-12-11
 

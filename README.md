@@ -42,7 +42,8 @@ What it does
   any folder, also one that a synchronising app (Nextcloud, Syncthing)
   watches.
 - **Review.** After the photos, the pages one by one, large, slid with the
-  finger, and a strip of all of them to jump to any; tools to take a page
+  finger, zoomed with two fingers or a double tap, and a strip of all of
+  them to jump to any; tools to take a page
   again, crop it, turn it, change its filter or delete it; the document's
   name, which the PDF takes; "Export", and "Start over" to begin again
   from nothing.

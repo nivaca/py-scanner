@@ -74,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -107,7 +108,11 @@ fun ReviewScreen(vm: ScannerViewModel, id: String) {
     var renaming by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
     var startOver by remember { mutableStateOf(false) }
-    BackHandler { vm.screen = Screen.Camera }
+    // El zoom de la página mostrada: otra página, un giro o un recorte empiezan sin él; un filtro, no
+    val zoom = remember { ZoomState() }
+    LaunchedEffect(current.id, current.rotation, current.quad) { zoom.reset() }
+    // Back first leaves the zoom, then the review
+    BackHandler { if (zoom.zoomed) zoom.reset() else vm.screen = Screen.Camera }
     // The way back from a deletion, as in the grid
     UndoBar(vm, snackbar)
     val colors = MaterialTheme.colorScheme
@@ -122,9 +127,21 @@ fun ReviewScreen(vm: ScannerViewModel, id: String) {
             val stage: @Composable (Modifier) -> Unit = { modifier ->
                 // The pages, one at a time
                 Box(modifier.background(colors.surfaceContainerLowest)) {
-                    HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 16.dp, key = { vm.pages.getOrNull(it)?.id ?: it }) { i ->
+                    // Con zoom, un dedo mueve la página y no pasa a otra
+                    HorizontalPager(
+                        pager, Modifier.fillMaxSize(), pageSpacing = 16.dp, userScrollEnabled = !zoom.zoomed,
+                        key = { vm.pages.getOrNull(it)?.id ?: it },
+                    ) { i ->
                         vm.pages.getOrNull(i)?.let {
-                            PageThumbnail(vm, it, Modifier.fillMaxSize().padding(16.dp), maxSide = 2000, background = Color.Transparent)
+                            // Only the page shown takes the zoom; the others stay whole
+                            val mine = i == pager.currentPage
+                            Box(Modifier.fillMaxSize().clipToBounds().then(if (mine) Modifier.zoomable(zoom) else Modifier)) {
+                                // Ampliada, la página se lee con todos sus píxeles
+                                PageThumbnail(
+                                    vm, it, Modifier.fillMaxSize().padding(16.dp),
+                                    maxSide = if (mine && zoom.zoomed) 4000 else 2000, background = Color.Transparent,
+                                )
+                            }
                         }
                     }
                     if (!current.found) Text(

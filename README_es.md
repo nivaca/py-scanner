@@ -43,7 +43,8 @@ Lo que hace
   se guarda en cualquier carpeta, también en una que vigile una app de
   sincronización (Nextcloud, Syncthing).
 - **Revisión.** Tras las fotos, las páginas una a una, grandes, que se
-  pasan con el dedo, y una tira con todas para saltar a cualquiera;
+  pasan con el dedo y se amplían con dos dedos o un doble toque, y una
+  tira con todas para saltar a cualquiera;
   herramientas para repetir la foto, recortar, girar, cambiar el filtro o
   borrar; el nombre del documento, que toma el PDF; «Exportar», y
   «Reiniciar» para empezar de cero.

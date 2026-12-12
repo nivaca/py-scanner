@@ -3,7 +3,7 @@
 Los cambios de py-scanner, un escáner de documentos para Android. El código
 está en [GitHub](https://github.com/nivaca/py-scanner).
 
-## Sin publicar
+## 1.3 — 2026-12-11
 
 - La limpieza distingue lo impreso de la luz: las franjas, los recuadros, las fotos y las páginas impresas en color conservan su color en lugar de palidecer, sin halos en sus bordes, y las sombras se siguen yendo, también cuando la sombra tiene otro color que el papel iluminado.
 - El blanco y negro juzga cada punto según lo que lo rodea: el texto sobre filas grises y recuadros claros queda, el borde de una sombra dura ya no se vuelve una línea negra, y las zonas oscuras grandes siguen negras.

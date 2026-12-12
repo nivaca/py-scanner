@@ -103,8 +103,8 @@ Está escrita en Kotlin 2.4, con el Android Gradle Plugin 9.5 y Gradle 9.9.
 Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 (OpenPnP), JUnit 4 y AndroidX Test. Sin licencias,
-documentación ni el envoltorio de Gradle, son 91 archivos propios y unas
-10 190 líneas: 3770 de Kotlin en la app, 1820 en el tratamiento de imágenes
+documentación ni el envoltorio de Gradle, son 93 archivos propios y unas
+10 460 líneas: 4030 de Kotlin en la app, 1820 en el tratamiento de imágenes
 (320 de FairScan), 1170 en sus pruebas y 2220 en las herramientas de
 publicación.
 
@@ -180,7 +180,7 @@ no dependa de la máquina, la compilación los conserva siempre.
 
 ## Validación
 
-Hay 86 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+Hay 87 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
 en un teléfono o el emulador. 45 son del tratamiento de imágenes, en la
 JVM: seis de la geometría (el orden de las esquinas en sus 24
 permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
@@ -195,8 +195,8 @@ original en gris, igual a la foto en gris; una franja verde que sigue
 verde; una fila gris que conserva su texto en blanco y negro; una zona
 negra); una de la reducción al descomprimir una foto; tres de la foto automática; tres de la
 compresión de fax, que el lector de TIFF de Java debe devolver píxel a
-píxel; y tres del PDF. Cuatro son de los recursos de la app (los textos y
-los plurales en los dos idiomas, los apóstrofos, las licencias), seis del
+píxel; y tres del PDF. Cinco son de los recursos de la app (los textos y
+los plurales en los dos idiomas, los apóstrofos, las licencias, su lista), seis del
 orden de las páginas (mover, llevar al principio o al final, intercalar
 anversos y reversos, leer las fechas de la EXIF), cuatro de los nombres
 de los idiomas, tres de cuánto se reduce la foto al leerla, tres del zoom y 21 de
@@ -225,7 +225,7 @@ y con su texto recuperado por `pdftotext`; el francés
 bajado; el zoom, con toques de `sendevent`; y el orden de seis páginas, arrastradas,
 elegidas, borradas y vueltas, invertidas, ordenadas por fecha e
 intercaladas, cada vez comprobado en el índice del documento. Allí
-aparecieron y se corrigieron cinco fallos: una foto girada dos veces (OpenCV aplicaba el giro de la EXIF y
+se corrigieron cinco fallos: una foto girada dos veces (OpenCV aplicaba el giro de la EXIF y
 luego la app el de CameraX), una pulsación de volumen perdida antes de que
 la cámara estuviera lista, una página cuyo archivo se borró mientras se
 escribía, y, solo en la versión release, un PDF sin páginas, porque R8

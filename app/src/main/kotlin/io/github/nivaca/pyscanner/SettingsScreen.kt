@@ -2,7 +2,7 @@
 /*
  * Los ajustes: el modo de limpieza de las páginas nuevas y el tamaño del
  * papel del PDF. El reconocimiento del texto tiene su pantalla, TextScreen;
- * aquí solo se dice si se hace y con qué idiomas.
+ * aquí solo se dice si se hace y con qué idiomas. Al final, «Acerca de».
  */
 package io.github.nivaca.pyscanner
 
@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -31,9 +32,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.nivaca.pyscanner.imageprocessing.Filter
@@ -47,6 +53,10 @@ fun SettingsScreen(vm: ScannerViewModel) {
     // Los ajustes se abren desde la cámara, y a ella vuelven
     val leave = { vm.screen = Screen.Camera }
     BackHandler(onBack = leave)
+    // La ventana «Acerca de», y la versión que dice la línea que la abre
+    var about by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" }
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.settings)) },
@@ -77,7 +87,15 @@ fun SettingsScreen(vm: ScannerViewModel) {
                 trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                 modifier = Modifier.clickable { vm.screen = Screen.Text },
             ) { Text(stringResource(R.string.text_recognition)) }
+            HorizontalDivider()
+            // About the app, with its version under the name
+            ListItem(
+                supportingContent = { Text(stringResource(R.string.version, version)) },
+                leadingContent = { Icon(Icons.Outlined.Info, null) },
+                modifier = Modifier.clickable { about = true },
+            ) { Text(stringResource(R.string.about)) }
         }
     }
+    if (about) AboutDialog(onDismiss = { about = false })
 }
 

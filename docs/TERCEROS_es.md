@@ -55,7 +55,7 @@ Son programas del mismo autor, Nicolas Vaughan, bajo la GPL 3 o posterior.
 
 | Programa | Lo que se tomó |
 |---|---|
-| [py-tagger](https://github.com/nivaca/py-tagger) | La compilación (Gradle, R8, la copia del APK firmado en `dist/` con su firma OpenPGP), el lanzador de las pruebas (`tools/test.sh`), las herramientas de publicación (`tools/release.py`, `tools/zenodo.py`, `tools/store_notes.py`, `tools/check_reproducible.py`), la receta de F-Droid, la prueba que revisa los textos en español y la forma de la documentación. Código copiado y adaptado. |
+| [py-tagger](https://github.com/nivaca/py-tagger) | La compilación (Gradle, R8, la copia del APK firmado en `dist/` con su firma OpenPGP), el lanzador de las pruebas (`tools/test.sh`), las herramientas de publicación (`tools/release.py`, `tools/zenodo.py`, `tools/store_notes.py`, `tools/check_reproducible.py`), la receta de F-Droid, la prueba que revisa los textos en español la forma de la documentación, y la ventana «Acerca de» con su lista de licencias (`Licenses.kt`, con la manera de ajustar los textos al ancho; la ventana, escrita de nuevo en Compose). Código copiado y adaptado. |
 | [py-abbr](https://github.com/nivaca/py-abbr) | `tools/zenodo.py` y su prueba `tests/test_zenodo.py`, que llevan cada versión a Zenodo; py-abbr es donde se guardan, y cada proyecto los toma de allí tal cual (aquí por medio de py-tagger, que solo les añade la línea SPDX). Código copiado. |
 | [py-record](https://github.com/nivaca/py-record), [py-metronome para Android](https://github.com/nivaca/py-metronome-android) y [py-tuner para Android](https://github.com/nivaca/py-tuner-android) | Por medio de py-tagger, que lo tomó de ellos: las mismas herramientas de compilación y de publicación. |
 

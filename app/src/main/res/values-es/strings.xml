@@ -134,4 +134,12 @@
     <string name="download_title">¿Bajar %1$s?</string>
     <string name="download_text">%1$.1f MB de los datos de Tesseract en GitHub. El archivo se comprueba antes de usarlo, y entonces el idioma queda en uso.</string>
     <string name="download_failed">No se pudo bajar el idioma</string>
+    <!-- Acerca de -->
+    <string name="about">Acerca de py-scanner</string>
+    <string name="version">Versión %1$s</string>
+    <string name="about_text">Un escáner de documentos: encuentra la página en la foto, la endereza, la limpia y vuelve buscable su texto, todo en el teléfono. No pide cuenta ni envía nada a ninguna parte; internet solo sirve para bajar los idiomas del reconocimiento del texto, cuando se piden.</string>
+    <string name="licence">Software libre bajo la Licencia Pública General de GNU, versión 3 o posterior.</string>
+    <string name="ijg_notice">Este programa se basa en parte en el trabajo del Independent JPEG Group.</string>
+    <string name="licences">Licencias</string>
+    <string name="close">Cerrar</string>
 </resources>

@@ -130,4 +130,12 @@
     <string name="download_title">Download %1$s?</string>
     <string name="download_text">%1$.1f MB from Tesseract\'s data on GitHub. The file is checked before it is used, and the language is then put in use.</string>
     <string name="download_failed">The language could not be downloaded</string>
+    <!-- About -->
+    <string name="about">About py-scanner</string>
+    <string name="version">Version %1$s</string>
+    <string name="about_text">A scanner of documents: it finds the page in the photo, straightens it, cleans it up and makes its text searchable, all on the phone. It needs no account and sends nothing anywhere; the internet is used only to download the languages of the text recognition, when they are asked for.</string>
+    <string name="licence">Free software under the GNU General Public License, version 3 or later.</string>
+    <string name="ijg_notice">This software is based in part on the work of the Independent JPEG Group.</string>
+    <string name="licences">Licences</string>
+    <string name="close">Close</string>
 </resources>

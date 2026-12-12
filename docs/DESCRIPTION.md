@@ -6,7 +6,7 @@ phone's camera: it finds the page in the picture, straightens it, cleans it
 up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
-from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.3. Here I explain how it was made, in eighteen stages.
+from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.3. Here I explain how it was made, in nineteen stages.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -811,10 +811,29 @@ multiplied by the zoom. In the emulator, a photo at 3.1× was kept with a
 focal of 5860 pixels against 1914 without zoom.
 
 
+19. An About window
+-------------------
+
+The app said nowhere which version it was, who made it, or under which
+licence, and the notices that some of the libraries in the APK ask to go
+with it were only files among its assets. Now the last line of the
+settings, "About py-scanner", shows the version under it and opens a
+window with what the app does, its author and address, its licence, the
+address of its code, and the sentence that libjpeg asks of every program
+that carries it ("based in part on the work of the Independent JPEG
+Group"). Its button "Licences" lists what the APK carries from others,
+each with its version, its holders and its licence; a touch shows the
+whole text of that licence, read from the assets, where it can be
+selected and copied. The list and the way the texts are made to wrap on a
+narrow screen come from py-tagger, whose About window was the model; there
+it is a dialog of Android's views, here one of Compose. The list must say
+what `docs/THIRD-PARTY.md` says, and a test checks it.
+
+
 Testing
 -------
 
-There are 86 tests that `tools/test.sh` runs in parallel, and one more
+There are 87 tests that `tools/test.sh` runs in parallel, and one more
 that runs on a phone or the emulator. 45 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
@@ -861,10 +880,12 @@ takes less than a twentieth of its size without compression. Three test
 the PDF: the table of cross-references points at its objects, the pages
 carry their images and their text, and without words there is no font.
 
-Four test the app's resources: every text in English has its Spanish one,
+Five test the app's resources: every text in English has its Spanish one,
 with the same placeholders, and so does every text with a number (1 page, 2
-pages); there are no bare apostrophes; and the licences are there to go
-into the APK. Six test the order of the pages: a page moved, and nothing
+pages); there are no bare apostrophes; the licences are there to go
+into the APK; and each entry of the list of licences has its text in
+`LICENSES/`, and its name, address and version in the documents of third
+parties. Six test the order of the pages: a page moved, and nothing
 moved out of the list; the selected pages taken to the start or the end in
 their order; fronts and backs put together with the backs reversed or in
 order, and with an odd count; and the dates of EXIF read with and without
@@ -933,11 +954,14 @@ events written to its touch device (`sendevent`, with a pressure, which
 it needs): a pinch in and out, panning to the edges, a swipe that moved
 the zoomed page and not the pager, double taps, a filter changed while
 zoomed, and the back key; and on the camera, a pinch to 3.1× and to the
-emulator's most, 10×, a pinch back to 1×, and a double tap.
+emulator's most, 10×, a pinch back to 1×, and a double tap. The About
+window was opened in English and in Spanish, with the list of licences
+and the texts of Leptonica's and of the GPL; a change of language with
+the GPL open kept it open.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 91 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 10,190
-lines: 3,770 of Kotlin in the app, 1,820 in the treatment of images (320
+py-scanner has 93 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 10,460
+lines: 4,030 of Kotlin in the app, 1,820 in the treatment of images (320
 of them FairScan's `ContourOrientation.kt`), 1,170 in their tests, and
 2,220 in the tools and their tests.

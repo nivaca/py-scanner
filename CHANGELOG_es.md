@@ -3,6 +3,10 @@
 Los cambios de py-scanner, un escáner de documentos para Android. El código
 está en [GitHub](https://github.com/nivaca/py-scanner).
 
+## Sin publicar
+
+- Una ventana «Acerca de», desde los ajustes: la versión, qué hace la app, su autor, su licencia y la dirección de su código; y las licencias de lo que el APK lleva de otros, con el texto entero de cada una.
+
 ## 1.3 — 2026-12-11
 
 - La limpieza distingue lo impreso de la luz: las franjas, los recuadros, las fotos y las páginas impresas en color conservan su color en lugar de palidecer, sin halos en sus bordes, y las sombras se siguen yendo, también cuando la sombra tiene otro color que el papel iluminado.

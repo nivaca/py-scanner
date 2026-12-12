@@ -56,7 +56,7 @@ later.
 
 | Program | What was taken |
 |---|---|
-| [py-tagger](https://github.com/nivaca/py-tagger) | The build (Gradle, R8, the copy of the signed APK to `dist/` with its OpenPGP signature), the test runner (`tools/test.sh`), the release tools (`tools/release.py`, `tools/zenodo.py`, `tools/store_notes.py`, `tools/check_reproducible.py`), the recipe for F-Droid, the test that checks the Spanish texts, and the shape of the documentation. Code copied and adapted. |
+| [py-tagger](https://github.com/nivaca/py-tagger) | The build (Gradle, R8, the copy of the signed APK to `dist/` with its OpenPGP signature), the test runner (`tools/test.sh`), the release tools (`tools/release.py`, `tools/zenodo.py`, `tools/store_notes.py`, `tools/check_reproducible.py`), the recipe for F-Droid, the test that checks the Spanish texts, the shape of the documentation, and the About window with its list of licences (`Licenses.kt`, with the way the texts are made to wrap; the window written anew in Compose). Code copied and adapted. |
 | [py-abbr](https://github.com/nivaca/py-abbr) | `tools/zenodo.py` and its test `tests/test_zenodo.py`, which put each release on Zenodo; py-abbr is where they are kept, and every project takes them from it as they are (here through py-tagger, which adds only the SPDX line). Code copied. |
 | [py-record](https://github.com/nivaca/py-record), [py-metronome for Android](https://github.com/nivaca/py-metronome-android) and [py-tuner for Android](https://github.com/nivaca/py-tuner-android) | Through py-tagger, where they came from: the same build and release tools. |
 

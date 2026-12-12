@@ -3,6 +3,10 @@
 All notable changes to py-scanner, a scanner of documents for Android. The
 source is on [GitHub](https://github.com/nivaca/py-scanner).
 
+## Unreleased
+
+- An About window, from the settings: the version, what the app does, its author, its licence and the address of its code; and the licences of what the APK carries from others, with the whole text of each.
+
 ## 1.3 — 2026-12-11
 
 - The cleaning tells print from light: bands, boxes, photos and pages printed in colour keep their colour instead of turning pale, with no halos along their edges, and shadows still go, also when the shade has another colour than the lit paper.

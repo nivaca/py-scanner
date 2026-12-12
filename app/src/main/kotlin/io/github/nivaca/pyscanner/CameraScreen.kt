@@ -49,6 +49,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -77,11 +79,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -322,6 +326,9 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     // Focal length and the sensor's long side, in mm, for the real proportions
     var optics by remember { mutableStateOf<Pair<Float, Float>?>(null) }
+    // La cámara, para el zoom; y el zoom pedido, de 1 al máximo que permite
+    var bound by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
+    var ratio by remember { mutableFloatStateOf(1f) }
     val worker = remember(owner) { Executors.newSingleThreadExecutor() }
 
     DisposableEffect(owner) {
@@ -333,6 +340,9 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
             provider.unbindAll()
             // CameraX opens and closes the camera with the lifecycle of the window
             val camera = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, use.first)
+            bound = camera
+            // Una cámara recién abierta empieza sin zoom
+            ratio = 1f
             optics = runCatching {
                 val info = Camera2CameraInfo.from(camera.cameraInfo)
                 val focal = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
@@ -344,6 +354,7 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
             // Al salir, la cámara queda libre para otras apps
             if (future.isDone) future.get().unbindAll()
             capture = null
+            bound = null
             // Después de soltar la cámara: CameraX aún puede usar el hilo del análisis
             worker.shutdown()
         }
@@ -357,15 +368,36 @@ private fun Camera(vm: ScannerViewModel, modifier: Modifier) {
         if (vm.shutter == taken) return@LaunchedEffect
         taken = vm.shutter
         vm.capturing(true)
-        takePhoto(c, vm, optics)
+        // Con zoom, la foto es un recorte: la focal efectiva crece con él
+        val zoom = bound?.cameraInfo?.zoomState?.value?.zoomRatio ?: 1f
+        takePhoto(c, vm, optics?.let { (f, s) -> f * zoom to s })
     }
 
     // La imagen con la forma del sensor, centrada; el contorno en la misma caja
     // (sin fillMaxWidth: apaisada, la altura manda y la imagen no se sale)
-    Box(modifier.aspectRatio(outline.aspect)) {
+    // Pinch to zoom the camera; a double tap goes back to 1×. Never under 1×:
+    // on some phones that is the ultra-wide lens, whose distortion bends the page
+    val zoomTo = { r: Float ->
+        bound?.let { cam ->
+            val most = cam.cameraInfo.zoomState.value?.maxZoomRatio ?: 1f
+            ratio = r.coerceIn(1f, maxOf(1f, most))
+            cam.cameraControl.setZoomRatio(ratio)
+        }
+    }
+    Box(
+        modifier.aspectRatio(outline.aspect)
+            .pointerInput(Unit) { detectTransformGestures { _, _, zoom, _ -> if (zoom != 1f) zoomTo(ratio * zoom) } }
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoomTo(1f) }) },
+    ) {
         AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
         PageOutline(outline, Modifier.fillMaxSize())
         if (vm.capturing) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
+        // How much it is zoomed, while it is
+        if (ratio > 1.04f) Text(
+            stringResource(R.string.zoom_ratio, ratio), color = Color.White, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
+                .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+        )
     }
 }
 

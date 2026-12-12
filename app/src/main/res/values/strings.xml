@@ -72,6 +72,8 @@
     </plurals>
     <string name="order_changed">The order changed</string>
     <string name="photo_retaken">Photo taken again</string>
+    <!-- Camera zoom, as 2.0× -->
+    <string name="zoom_ratio">%1$.1f×</string>
     <string name="undo">Undo</string>
     <!-- One page -->
     <!-- Review -->

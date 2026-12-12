@@ -18,7 +18,8 @@ What it does
 
 - **Capture.** A live outline of the page over the camera image, steadied
   from frame to frame; the picture taken by itself once the page is still,
-  or with the shutter (also the volume keys); several pages in one
+  or with the shutter (also the volume keys); zoom with two fingers;
+  several pages in one
   document; pictures imported from the gallery.
 - **Finding the page.** A small neural network that tells paper from what
   is around it (the segmentation model of FairScan, under the GPL), and the

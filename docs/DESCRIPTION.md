@@ -781,8 +781,8 @@ filter, and the new one goes; the old file is deleted only when the bar
 closes.
 
 
-18. Zooming in on a page
-------------------------
+18. Zooming in
+--------------
 
 The review showed each page whole, which on a phone is too small to judge
 whether a line of small print or a pencil note survived the cleaning. Now
@@ -797,6 +797,18 @@ is read from its file at up to 4000 pixels instead of 2000, so the
 enlarged text is sharp. Another page, a turn or new corners start without
 zoom; a new filter keeps it, so that two modes can be compared at the same
 place.
+
+The camera got the pinch too, for a small page far away or a page that
+should fill the photo. There the zoom is the camera's own (CameraX's zoom
+ratio), so the preview, the image in which the outline is looked for and
+the photo are cut alike, and the outline stays on the page. A label at the
+bottom of the image says how much ("2.5×"), and a double tap goes back to
+1×. It never goes under 1×: on some phones that is the ultra-wide lens,
+whose distortion bends the edges of a page. A zoomed photo has a longer
+focal length in its pixels, as if taken with a longer lens; since the real
+proportions of stage 6 depend on it, the focal given with the photo is
+multiplied by the zoom. In the emulator, a photo at 3.1× was kept with a
+focal of 5860 pixels against 1914 without zoom.
 
 
 Testing
@@ -920,11 +932,12 @@ its old photo back, and the file of the new one went. The emulator's
 events written to its touch device (`sendevent`, with a pressure, which
 it needs): a pinch in and out, panning to the edges, a swipe that moved
 the zoomed page and not the pager, double taps, a filter changed while
-zoomed, and the back key.
+zoomed, and the back key; and on the camera, a pinch to 3.1× and to the
+emulator's most, 10×, a pinch back to 1×, and a double tap.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
 py-scanner has 91 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 10,150
-lines: 3,730 of Kotlin in the app, 1,820 in the treatment of images (320
+the store texts, the table of languages, tests and tools) with about 10,190
+lines: 3,770 of Kotlin in the app, 1,820 in the treatment of images (320
 of them FairScan's `ContourOrientation.kt`), 1,170 in their tests, and
 2,220 in the tools and their tests.

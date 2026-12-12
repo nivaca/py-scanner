@@ -19,8 +19,8 @@ Lo que hace
 - **Captura.** El contorno de la página, en vivo, sobre la imagen de la
   cámara, estable de un cuadro a otro; la foto se toma sola cuando la
   página está quieta, o con el disparador (también con las teclas de
-  volumen); varias páginas en un mismo documento; fotos importadas de la
-  galería.
+  volumen); zoom con dos dedos; varias páginas en un mismo documento;
+  fotos importadas de la galería.
 - **Encontrar la página.** Una pequeña red neuronal que distingue el papel
   de lo que lo rodea (el modelo de segmentación de FairScan, bajo la GPL),
   y el método clásico de OpenCV (bordes y contornos) cuando la red no está

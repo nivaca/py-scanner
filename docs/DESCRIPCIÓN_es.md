@@ -104,7 +104,7 @@ Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 (OpenPnP), JUnit 4 y AndroidX Test. Sin licencias,
 documentación ni el envoltorio de Gradle, son 91 archivos propios y unas
-10 150 líneas: 3730 de Kotlin en la app, 1820 en el tratamiento de imágenes
+10 190 líneas: 3770 de Kotlin en la app, 1820 en el tratamiento de imágenes
 (320 de FairScan), 1170 en sus pruebas y 2220 en las herramientas de
 publicación.
 
@@ -153,8 +153,8 @@ recorte, giros y filtro son datos de la página, que se rehace desde ella.
 La de la cámara se guarda tal cual; la importada, copiada byte a byte,
 con el giro de su EXIF aparte (solo una en espejo va derecha, en PNG).
 Repetir una foto se puede deshacer. Lo que ya no usa ninguna página se
-borra al abrir la app. En la revisión, dos dedos amplían la página; sin
-zoom, un dedo pasa de página.
+borra al abrir la app. Dos dedos amplían la página en la revisión
+y la cámara, cuyo zoom multiplica la focal.
 
 ### El orden de las páginas
 

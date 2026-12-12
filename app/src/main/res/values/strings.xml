@@ -71,6 +71,7 @@
         <item quantity="other">%1$d pages deleted</item>
     </plurals>
     <string name="order_changed">The order changed</string>
+    <string name="photo_retaken">Photo taken again</string>
     <string name="undo">Undo</string>
     <!-- One page -->
     <!-- Review -->

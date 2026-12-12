@@ -75,6 +75,7 @@
         <item quantity="other">Se borraron %1$d páginas</item>
     </plurals>
     <string name="order_changed">El orden cambió</string>
+    <string name="photo_retaken">Foto repetida</string>
     <string name="undo">Deshacer</string>
     <!-- Una página -->
     <!-- Revisión -->

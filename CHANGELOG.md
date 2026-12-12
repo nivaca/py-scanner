@@ -8,6 +8,7 @@ source is on [GitHub](https://github.com/nivaca/py-scanner).
 - The cleaning tells print from light: bands, boxes, photos and pages printed in colour keep their colour instead of turning pale, with no halos along their edges, and shadows still go, also when the shade has another colour than the lit paper.
 - Black and white judges each point against its surroundings: text on grey rows and light boxes stays, the edge of a hard shadow no longer becomes a black line, and large dark areas stay black.
 - Two more modes of cleaning: soft grey, which removes the shadows without darkening the middle tones (for pencil and photographs), and original in grey, the page only straightened and turned grey.
+- Nothing is lost: pictures imported from the gallery are kept as they came, byte for byte and in their own format, instead of being reduced and compressed again; the finished page is made from the whole photo whenever its size needs it; and a retaken photo can be undone, with the old photo kept until then.
 
 ## 1.2 — 2026-12-11
 

@@ -27,7 +27,9 @@ What it does
 - **Cleaning up.** The page straightened, with its real proportions;
   shadows and the colour of the light removed; colour, grey, soft grey,
   black and white, and a mode for whiteboards; or only straightened, in
-  colour or in grey.
+  colour or in grey. Nothing touches the photo: crop, turns and mode are
+  settings of the page, and the photo is kept as it came, also when
+  imported.
 - **Text.** Recognition of the text with Tesseract, on the phone. English
   and Spanish come with the app; the other 121 languages are chosen on the
   panel of text recognition, with their names in the phone's language, and

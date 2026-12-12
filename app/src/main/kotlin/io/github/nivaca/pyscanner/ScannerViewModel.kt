@@ -217,15 +217,63 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         if (mine == scan) importing = null
     }
 
+    /**
+     * A page from a picture of the gallery, kept as it is: the file copied
+     * byte for byte, in its format, and its EXIF turn kept as the page's
+     * [Page.turn], as with the camera. Only a picture that Android cannot
+     * read here, or one whose EXIF mirrors it, is decoded upright and kept
+     * as PNG, which loses nothing more.
+     */
     private fun importOne(uri: Uri): Page {
         val resolver = getApplication<Application>().contentResolver
-        // ImageDecoder already turns the picture as its EXIF says
+        val ext = when (resolver.getType(uri)) {
+            "image/jpeg" -> "jpg"
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            "image/heic", "image/heif" -> "heic"
+            "image/avif" -> "avif"
+            else -> null
+        }
+        val id = newId()
+        if (ext != null) {
+            val file = store.file("$id.$ext")
+            resolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } }
+            val kept = runCatching { keptPage(id, file) }.getOrNull()
+            if (kept != null) return kept
+            file.delete()
+        }
+        return decodedPage(id, uri)
+    }
+
+    // La copia exacta como página; null si no sirve así
+    private fun keptPage(id: String, file: File): Page? {
+        val exif = runCatching { ExifInterface(file) }.getOrNull()
+        // Una imagen en espejo no se endereza con solo girar
+        if (exif?.isFlipped == true) return null
+        val turn = exif?.rotationDegrees ?: 0
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val sideways = turn % 180 != 0
+        val width = if (sideways) bounds.outHeight else bounds.outWidth
+        val height = if (sideways) bounds.outWidth else bounds.outHeight
+        // La página se busca en una copia reducida
+        val small = Photos.decode(file, PageProcessor.reduction(maxOf(width, height)), turn) ?: return null
+        val found = find(small)?.let { PageFinder.scale(it, width.toDouble() / small.width(), height.toDouble() / small.height()) }
+        small.release()
+        return newPage(id, width, height, found, focal(exif, width, height), taken(exif), turn, file.name)
+    }
+
+    // Lo que no se puede guardar tal cual: derecho y sin pérdidas, en PNG
+    private fun decodedPage(id: String, uri: Uri): Page {
+        val resolver = getApplication<Application>().contentResolver
+        // ImageDecoder already turns (and mirrors) the picture as its EXIF says
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val long = maxOf(info.size.width, info.size.height)
-            // Más de 4000 píxeles no ayudan y llenan la memoria
-            if (long > 4000) {
-                val s = 4000.0 / long
+            // Más de 8000 píxeles no caben bien en la memoria
+            if (long > 8000) {
+                val s = 8000.0 / long
                 decoder.setTargetSize((info.size.width * s).toInt(), (info.size.height * s).toInt())
             }
         }.copy(Bitmap.Config.ARGB_8888, false)
@@ -236,23 +284,25 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         Imgproc.cvtColor(rgba, photo, Imgproc.COLOR_RGBA2BGR)
         rgba.release()
         val exif = runCatching { resolver.openInputStream(uri)?.use { ExifInterface(it) } }.getOrNull()
-        // La focal equivalente en 35 mm, si la foto la trae: f en píxeles =
-        // f35 × diagonal en píxeles / diagonal del negativo (43,27 mm)
-        val f35 = exif?.getAttributeInt(ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM, 0) ?: 0
-        val focal = if (f35 > 0) f35 * hypot(photo.width().toDouble(), photo.height().toDouble()) / 43.27 else null
-        // When it was taken; failing that, when it came in
-        val taken = exif?.let {
-            exifTime(it.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL), it.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL))
-                ?: exifTime(it.getAttribute(ExifInterface.TAG_DATETIME), it.getAttribute(ExifInterface.TAG_OFFSET_TIME))
-        } ?: System.currentTimeMillis()
-        // Ya derecha: se guarda así, y en ella se busca la página
-        val id = newId()
-        Imgcodecs.imwrite(store.file("$id.jpg").path, photo, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 95))
+        Imgcodecs.imwrite(store.file("$id.png").path, photo)
         val found = find(photo)
         val (width, height) = photo.width() to photo.height()
         photo.release()
-        return newPage(id, width, height, found, focal, taken)
+        return newPage(id, width, height, found, focal(exif, width, height), taken(exif), 0, "$id.png")
     }
+
+    // La focal equivalente en 35 mm, si la foto la trae: f en píxeles =
+    // f35 × diagonal en píxeles / diagonal del negativo (43,27 mm)
+    private fun focal(exif: ExifInterface?, width: Int, height: Int): Double? {
+        val f35 = exif?.getAttributeInt(ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM, 0) ?: 0
+        return if (f35 > 0) f35 * hypot(width.toDouble(), height.toDouble()) / 43.27 else null
+    }
+
+    // When it was taken; failing that, when it came in
+    private fun taken(exif: ExifInterface?): Long = exif?.let {
+        exifTime(it.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL), it.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL))
+            ?: exifTime(it.getAttribute(ExifInterface.TAG_DATETIME), it.getAttribute(ExifInterface.TAG_OFFSET_TIME))
+    } ?: System.currentTimeMillis()
 
     // Un nombre nuevo para una página; su foto será «id.jpg» en la carpeta
     private fun newId() = UUID.randomUUID().toString().also { store.dir.mkdirs() }
@@ -261,8 +311,9 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
      * A new page for the photo «[id].jpg», [width] × [height] once upright:
      * the outline [found] (or the whole photo), the default filter.
      */
-    private fun newPage(id: String, width: Int, height: Int, found: Quad?, focal: Double?, taken: Long, turn: Int = 0) =
-        Page(id, "$id.jpg", width, height, found ?: whole(width, height), found != null, focal, settings.filter, 0,
+    private fun newPage(id: String, width: Int, height: Int, found: Quad?, focal: Double?, taken: Long, turn: Int = 0,
+                        photo: String = "$id.jpg") =
+        Page(id, photo, width, height, found ?: whole(width, height), found != null, focal, settings.filter, 0,
             taken = taken, turn = turn)
 
     private fun add(new: Page) {
@@ -271,9 +322,11 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         retake = null
         if (old != null) {
             val page = new.copy(filter = old.filter)
+            // La foto anterior se guarda hasta que ya no se pueda deshacer
+            keep()
+            undo = Undo(R.string.photo_retaken, 0, pages.map { it.id }, listOf(old), listOf(page.id))
             pages = pages.map { if (it.id == old.id) page else it }
             store.save(pages)
-            store.delete(old.photo, old.result, old.words)
             render(page)
             screen = if (page.found) Screen.Review(page.id) else Screen.Corners(page.id)
             return
@@ -363,9 +416,12 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val u = undo ?: return
         undo = null
         val all = (pages + u.removed).associateBy { it.id }
+        // Lo que el cambio puso (una foto repetida) se va, con sus archivos
+        val dropped = pages.filter { it.id in u.added }
         // Las páginas añadidas después van al final
-        pages = u.before.mapNotNull { all[it] } + pages.filter { it.id !in u.before }
+        pages = u.before.mapNotNull { all[it] } + pages.filter { it.id !in u.before && it.id !in u.added }
         store.save(pages)
+        dropped.forEach { store.delete(it.photo, it.result, it.words) }
         // Las que se borraron a medio procesar se procesan otra vez
         u.removed.filter { it.result == null || !store.file(it.result).isFile }.forEach { render(it) }
     }
@@ -431,10 +487,13 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
 
     // La página terminada, como archivo de la carpeta
     private fun make(page: Page): String {
-        // The photo as it was kept, made upright here
-        val photo = Imgcodecs.imread(store.file(page.photo).path, Imgcodecs.IMREAD_COLOR or Imgcodecs.IMREAD_IGNORE_ORIENTATION)
-        PageProcessor.rotate(photo, page.turn)
-        val out = PageProcessor.process(photo, page.quad, page.focal, page.filter, page.rotation)
+        // The original photo, made upright here; reduced only where nothing is lost
+        val r = Photos.reduction(maxOf(page.photoWidth, page.photoHeight), page.quad)
+        val photo = checkNotNull(Photos.decode(store.file(page.photo), r, page.turn)) { "photo not decoded" }
+        // Las esquinas y la focal, en los píxeles de lo decodificado
+        val sx = photo.width().toDouble() / page.photoWidth
+        val sy = photo.height().toDouble() / page.photoHeight
+        val out = PageProcessor.process(photo, PageFinder.scale(page.quad, sx, sy), page.focal?.times(sx), page.filter, page.rotation)
         photo.release()
         try {
             val stamp = System.nanoTime()
@@ -613,6 +672,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
      * [count]) says what it was, [before] is the order of the pages before
      * it, and [removed] the pages it deleted.
      */
-    class Undo(val message: Int, val count: Int, val before: List<String>, val removed: List<Page>)
+    class Undo(val message: Int, val count: Int, val before: List<String>, val removed: List<Page>,
+               val added: List<String> = emptyList())
 
 }

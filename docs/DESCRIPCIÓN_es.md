@@ -102,9 +102,9 @@ con la 37.2 y sigue apuntando a la 36, como las otras.
 Está escrita en Kotlin 2.4, con el Android Gradle Plugin 9.5 y Gradle 9.9.
 Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
-OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
-documentación y el envoltorio de Gradle, son 87 archivos propios y unas
-9770 líneas: 3350 de Kotlin en la app, 1820 en el tratamiento de imágenes
+OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin licencias,
+documentación ni el envoltorio de Gradle, son 89 archivos propios y unas
+9950 líneas: 3530 de Kotlin en la app, 1820 en el tratamiento de imágenes
 (320 de FairScan), 1170 en sus pruebas y 2220 en las herramientas de
 publicación.
 
@@ -116,8 +116,7 @@ Su entrada se normaliza con la media y la desviación de ImageNet, y su
 salida son logits. `ContourOrientation.kt`, copiado de FairScan, ajusta
 rectas a los cuatro tramos más largos del contorno y toma sus cortes. El
 mapa se corta en 0,5, 0,7 y 0,9, y gana el contorno que mejor concuerda
-con él. Las esquinas se ordenan por su ángulo alrededor del centro, orden
-que no se confunde con una página girada 45°.
+con él.
 
 ### Proporciones y limpieza
 
@@ -137,8 +136,7 @@ y lo muy oscuro queda negro.
 `PdfWriter` lo escribe sin bibliotecas. Las páginas en color o gris van
 como JPEG sin recomprimir (DCTDecode); las de blanco y negro, con la
 compresión de fax del grupo 4 (CCITTFaxDecode), cuyo codificador se
-escribió a partir de la recomendación T.6 de la UIT: una página de texto
-pasa de unos 250 KB a 20. La capa de texto imita la de Tesseract: una
+escribió a partir de la recomendación T.6 de la UIT. La capa de texto imita la de Tesseract: una
 fuente de glifos vacíos, copiada de Tesseract, y cada palabra en su caja,
 estirada a su ancho e invisible.
 
@@ -147,15 +145,17 @@ estirada a su ancho e invisible.
 Los datos son los de tessdata_fast, en un commit fijo. El inglés y el
 español van en el APK; los otros 121 idiomas se bajan desde su pantalla y
 se comprueban con su tamaño y su SHA-256, según una tabla del APK
-(`assets/tessdata.tsv`). El texto se lee aparte, sobre la imagen ya hecha y
-con la cámara cerrada.
+(`assets/tessdata.tsv`). El texto se lee sobre la imagen ya hecha.
 
 ### El documento
 
-Las fotos y las páginas hechas van a la carpeta privada de la app, con un
-índice JSON que se escribe entero y luego se renombra. Los archivos que ya
-no usa ninguna página se borran al cambiarla y al abrir la app, nunca
-mientras otro trabajo escribe.
+Fotos y páginas hechas van a la carpeta privada de la app, con un índice
+JSON que se escribe entero y luego se renombra. Nada toca la foto:
+recorte, giros y filtro son datos de la página, que se rehace desde ella.
+La de la cámara se guarda tal cual; la importada, copiada byte a byte,
+con el giro de su EXIF aparte (solo una en espejo va derecha, en PNG).
+Repetir una foto se puede deshacer. Lo que ya no usa ninguna página se
+borra al abrir la app.
 
 ### El orden de las páginas
 
@@ -181,7 +181,7 @@ no dependa de la máquina, la compilación los conserva siempre.
 
 ## Validación
 
-Hay 80 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+Hay 83 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
 en un teléfono o el emulador. 45 son del tratamiento de imágenes, en la
 JVM: seis de la geometría (el orden de las esquinas en sus 24
 permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
@@ -193,14 +193,14 @@ en varias posturas da 210 / 297 con un error de 0,005, o de 0,01 con la
 focal estimada); ocho de la limpieza (papel blanco y texto oscuro pese a
 una sombra y una luz amarilla; el gris suave, más claro que el gris; el
 original en gris, igual a la foto en gris; una franja verde que sigue
-verde; una fila gris que en blanco y negro conserva su texto; una zona
-negra que sigue negra); una de la reducción al descomprimir una foto; tres de la foto automática; tres de la
+verde; una fila gris que conserva su texto en blanco y negro; una zona
+negra); una de la reducción al descomprimir una foto; tres de la foto automática; tres de la
 compresión de fax, que el lector de TIFF de Java debe devolver píxel a
 píxel; y tres del PDF. Cuatro son de los recursos de la app (los textos y
 los plurales en los dos idiomas, los apóstrofos, las licencias), seis del
 orden de las páginas (mover, llevar al principio o al final, intercalar
 anversos y reversos, leer las fechas de la EXIF), cuatro de los nombres
-de los idiomas (ninguno queda con su código en inglés ni en español) y 21 de
+de los idiomas, tres de cuánto se reduce la foto original al leerla y 21 de
 `tools/zenodo.py`. La prueba en el dispositivo corre el modelo de verdad:
 en el emulador, las esquinas salieron a 1,2 píxeles de su sitio, con
 confianza 0,98, en 124 ms.
@@ -222,7 +222,7 @@ La app se probó además en el emulador (Android 16, x86_64): fotos con el
 disparador y con la tecla de volumen; el editor de esquinas, abierto solo
 ante una foto sin página; tres fotos importadas de la galería; los filtros;
 un PDF guardado con el diálogo de Android, sin errores para `qpdf --check`
-y con su texto recuperado por `pdftotext`; el menú de compartir; el francés
+y con su texto recuperado por `pdftotext`; el francés
 bajado desde los ajustes; y el orden de seis páginas, arrastradas,
 elegidas, borradas y recuperadas, invertidas, ordenadas por fecha e
 intercaladas, cada vez comprobado en el índice del documento. Allí
@@ -236,8 +236,9 @@ siguiendo a la página que estaba arriba. La lectura del texto en segundo
 plano se probó con tres páginas densas importadas: hechas en 2,9 s, sin
 texto mientras la cámara siguió abierta, y un PDF compartido enseguida,
 que esperó el texto con su línea de avance y salió con 11 páginas y su
-texto. La primera prueba falló: el avance se escribía dentro del bloque
-que Compose vigila, donde no se puede escribir.
+texto. Cinco fotos importadas (JPEG girada por la EXIF, PNG, HEIC, en espejo
+y de 64 megapíxeles) quedaron con el SHA-256 de la galería, salvo la de
+espejo, guardada derecha.
 
 ## Plataforma
 

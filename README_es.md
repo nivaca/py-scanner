@@ -28,6 +28,8 @@ Lo que hace
 - **Limpieza.** La página enderezada, con sus proporciones reales; sin
   sombras ni el color de la luz; en color, en gris, en gris suave, en blanco
   y negro, y un modo para pizarras; o solo enderezada, en color o en gris.
+  Nada toca la foto: el recorte, los giros y el modo son datos de la
+  página, y la foto se guarda tal como llegó, también la importada.
 - **Texto.** El reconocimiento del texto con Tesseract, en el teléfono. El
   inglés y el español vienen con la app; los otros 121 idiomas se eligen
   en el panel del reconocimiento del texto, con su nombre en el idioma del teléfono, y se

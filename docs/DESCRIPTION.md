@@ -6,7 +6,7 @@ phone's camera: it finds the page in the picture, straightens it, cleans it
 up and makes its text searchable, all on the phone. Nicolas Vaughan began it
 in December 2026. It has no desktop program behind it; it was built in the
 same way as my other Android apps, and it took its build and release tools
-from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.2. Here I explain how it was made, in sixteen stages.
+from py-tagger. Its first version came out on 11 December 2026, and the current one is 1.2. Here I explain how it was made, in seventeen stages.
 
 py-scanner is free software, under the GNU General Public License, version
 3 or later. It carries FairScan's model for finding the page, under the GPL
@@ -748,10 +748,43 @@ shadows and the tone of its paper, as "original" does in colour. Both are
 stored in one channel, like grey, so their pages are smaller in the PDF.
 
 
+17. Nothing lost
+----------------
+
+Every change to a page was already a setting and not a change of pixels:
+the corners, the turn, the rotation and the mode of cleaning are kept in
+the page, and the finished image is made again from the photo whenever one
+of them changes. A page cropped, turned or cleaned can always go back to
+what it was. But three things still lost part of the photo, and I wanted
+none to.
+
+A picture imported from the gallery was decoded, reduced to 4000 pixels
+at most, and saved again as a JPEG of quality 95. Now the file is copied
+as it is, byte for byte and in its own format (JPEG, PNG, WebP, HEIC or
+AVIF), and the turn its EXIF asks for is kept in the page, as with the
+camera's photos. OpenCV reads the first three; HEIC and AVIF go through
+Android's decoder. Only a picture that its EXIF mirrors, or one that
+cannot be read here, is still decoded upright and kept as PNG, which
+loses nothing more.
+
+The finished page was made from the photo decoded whole. With originals
+of any size kept, a picture of 64 megapixels would need 190 MB only to be
+read, so the photo is now read reduced by a half, a quarter or an eighth,
+but only while the page inside it keeps the 3508 pixels of a finished
+page, and always enough that its longer side stays under 8000. A page
+that fills little of a large photo keeps all its pixels.
+
+"Retake" deleted the old photo at once. Now the new photo takes the
+page's place with a bar to undo it, "Photo taken again", as a deletion
+has. Undone, the old photo comes back with its corners, its turn and its
+filter, and the new one goes; the old file is deleted only when the bar
+closes.
+
+
 Testing
 -------
 
-There are 80 tests that `tools/test.sh` runs in parallel, and one more
+There are 83 tests that `tools/test.sh` runs in parallel, and one more
 that runs on a phone or the emulator. 45 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
@@ -807,8 +840,10 @@ their order; fronts and backs put together with the backs reversed or in
 order, and with an odd count; and the dates of EXIF read with and without
 their time zone, and refused when empty or impossible. Four test the names
 of the languages: plain ones, those with a script, the variants, and that
-no code of the table is left without a name in English or Spanish. The
-other 21 are
+no code of the table is left without a name in English or Spanish. Three
+test how much the original photo is reduced as it is read: a page of 12
+megapixels read whole, a large page reduced only while it keeps the
+finished size, and a small page in a huge photo. The other 21 are
 those of `tools/zenodo.py`, copied with it.
 The test on the device runs the real model, as told in stage 3.
 
@@ -855,11 +890,16 @@ Chinese variants, a download asked for, shown, put in use and checked,
 another stopped half way with nothing left of it, one more that ended after the
 screen was left, a language taken out of use and then deleted, the last
 one in use that could not be taken out, and the text of the 14 pages read
-again after the change.
+again after the change. The originals were tried with five pictures
+imported at once: a JPEG that its EXIF turns, a PNG, a HEIC, a mirrored
+JPEG and one of 64 megapixels. The four kept as they came had the same
+SHA-256 as the files in the gallery, the mirrored one was kept upright as
+PNG, and all five pages came out right. A page taken again and undone got
+its old photo back, and the file of the new one went.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
-py-scanner has 87 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 9,770
-lines: 3,350 of Kotlin in the app, 1,820 in the treatment of images (320
+py-scanner has 89 files of its own (code, resources, icons, build files,
+the store texts, the table of languages, tests and tools) with about 9,950
+lines: 3,530 of Kotlin in the app, 1,820 in the treatment of images (320
 of them FairScan's `ContourOrientation.kt`), 1,170 in their tests, and
 2,220 in the tools and their tests.

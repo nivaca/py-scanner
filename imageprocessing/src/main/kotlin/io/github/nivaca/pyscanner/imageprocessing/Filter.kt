@@ -18,15 +18,19 @@ enum class Filter {
     COLOR,
     /** Shades of grey, shadows removed. */
     GREY,
+    /** Like [GREY], without darkening the middle tones: for pencil and photos. */
+    SOFT_GREY,
     /** Only black and white, for text: the smallest files. */
     BLACK_WHITE,
     /** For whiteboards and blackboards' photos: white background, strong colours. */
     WHITEBOARD,
     /** Only straightened, nothing else changed. */
-    ORIGINAL;
+    ORIGINAL,
+    /** Only straightened and turned grey: shadows and the paper's tone stay. */
+    ORIGINAL_GREY;
 
     /** Whether the result has one channel (grey or black and white). */
-    val grey: Boolean get() = this == GREY || this == BLACK_WHITE
+    val grey: Boolean get() = this == GREY || this == SOFT_GREY || this == BLACK_WHITE || this == ORIGINAL_GREY
 }
 
 /**
@@ -45,10 +49,17 @@ object Enhance {
     /** [bgr] (8 bits, 3 channels) cleaned up: 3 channels, or 1 for [Filter.grey]. */
     fun apply(bgr: Mat, filter: Filter): Mat = when (filter) {
         Filter.ORIGINAL -> bgr.clone()
+        // Solo el paso a gris: nada de la luz cambia
+        Filter.ORIGINAL_GREY -> Mat().also { Imgproc.cvtColor(bgr, it, Imgproc.COLOR_BGR2GRAY) }
         Filter.COLOR -> evened(bgr).also { curve(it, 1.15) }
         Filter.GREY -> {
             val even = evened(bgr)
             Mat().also { Imgproc.cvtColor(even, it, Imgproc.COLOR_BGR2GRAY); even.release(); curve(it, 1.4) }
+        }
+        // Los tonos tal cual quedan tras quitar la luz, sin curva
+        Filter.SOFT_GREY -> {
+            val even = evened(bgr)
+            Mat().also { Imgproc.cvtColor(even, it, Imgproc.COLOR_BGR2GRAY); even.release() }
         }
         Filter.BLACK_WHITE -> blackWhite(bgr)
         Filter.WHITEBOARD -> whiteboard(bgr)

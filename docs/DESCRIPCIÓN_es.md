@@ -104,8 +104,8 @@ Usa OpenCV 4.12.0, LiteRT 1.4.1, Tesseract4Android 4.9.0 (Tesseract 5.5.1),
 Jetpack Compose 1.13 con Material 3 y CameraX 1.6.2; en las pruebas,
 OpenCV 4.9 de OpenPnP, JUnit 4 y AndroidX Test. Sin las licencias, la
 documentación y el envoltorio de Gradle, son 87 archivos propios y unas
-9720 líneas: 3350 de Kotlin en la app, 1810 en el tratamiento de imágenes
-(320 de FairScan), 1140 en sus pruebas y 2220 en las herramientas de
+9770 líneas: 3350 de Kotlin en la app, 1820 en el tratamiento de imágenes
+(320 de FairScan), 1170 en sus pruebas y 2220 en las herramientas de
 publicación.
 
 ### Encontrar la página
@@ -181,8 +181,8 @@ no dependa de la máquina, la compilación los conserva siempre.
 
 ## Validación
 
-Hay 78 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
-en un teléfono o el emulador. 43 son del tratamiento de imágenes, en la
+Hay 80 pruebas, que `tools/test.sh` corre en paralelo, y una más que corre
+en un teléfono o el emulador. 45 son del tratamiento de imágenes, en la
 JVM: seis de la geometría (el orden de las esquinas en sus 24
 permutaciones, en un rectángulo girado de 0° a 85° y en una página a 45°
 justos; el área, la convexidad, los ángulos, el tamaño y el escalado); tres
@@ -190,10 +190,11 @@ del enderezado; seis de lo que rodea al modelo; cuatro del método clásico,
 sobre fotos dibujadas con texto, luz desigual y ruido; cuatro de la
 elección y el suavizado; cuatro de las proporciones (una hoja A4 proyectada
 en varias posturas da 210 / 297 con un error de 0,005, o de 0,01 con la
-focal estimada); seis de la limpieza (papel blanco y texto oscuro pese a
-una sombra y una luz amarilla; una franja verde que sigue verde; una fila
-gris estrecha que en blanco y negro conserva su texto; una zona negra que
-sigue negra); una de la reducción al descomprimir una foto; tres de la foto automática; tres de la
+focal estimada); ocho de la limpieza (papel blanco y texto oscuro pese a
+una sombra y una luz amarilla; el gris suave, más claro que el gris; el
+original en gris, igual a la foto en gris; una franja verde que sigue
+verde; una fila gris que en blanco y negro conserva su texto; una zona
+negra que sigue negra); una de la reducción al descomprimir una foto; tres de la foto automática; tres de la
 compresión de fax, que el lector de TIFF de Java debe devolver píxel a
 píxel; y tres del PDF. Cuatro son de los recursos de la app (los textos y
 los plurales en los dos idiomas, los apóstrofos, las licencias), seis del

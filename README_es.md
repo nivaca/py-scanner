@@ -26,8 +26,8 @@ Lo que hace
   y el método clásico de OpenCV (bordes y contornos) cuando la red no está
   segura. Las cuatro esquinas siempre se pueden mover a mano, con una lupa.
 - **Limpieza.** La página enderezada, con sus proporciones reales; sin
-  sombras ni el color de la luz; en color, en gris, en blanco y negro, y un
-  modo para pizarras.
+  sombras ni el color de la luz; en color, en gris, en gris suave, en blanco
+  y negro, y un modo para pizarras; o solo enderezada, en color o en gris.
 - **Texto.** El reconocimiento del texto con Tesseract, en el teléfono. El
   inglés y el español vienen con la app; los otros 121 idiomas se eligen
   en el panel del reconocimiento del texto, con su nombre en el idioma del teléfono, y se

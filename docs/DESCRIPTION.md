@@ -740,12 +740,19 @@ of the project, as in stage 3. Some things are not mended: pencil that is
 faint in the photo stays faint, and photographs in black and white are
 still only a rough sketch.
 
+Two modes of grey were added then. Grey darkens the middle tones, which
+helps print but hardens pencil and photographs; "soft grey" removes the
+shadows in the same way and leaves the tones as the even light gives them.
+"Original in grey" only straightens the page and turns it grey, with its
+shadows and the tone of its paper, as "original" does in colour. Both are
+stored in one channel, like grey, so their pages are smaller in the PDF.
+
 
 Testing
 -------
 
-There are 78 tests that `tools/test.sh` runs in parallel, and one more
-that runs on a phone or the emulator. 43 test the treatment of images on
+There are 80 tests that `tools/test.sh` runs in parallel, and one more
+that runs on a phone or the emulator. 45 test the treatment of images on
 the JVM. Six are of the geometry: the order of the corners given in each
 of their 24 permutations, the order kept on a rectangle turned from 0° to
 85° in steps of 5°, the fixed order of a page at exactly 45°, the area,
@@ -770,11 +777,13 @@ Four test the real proportions: an A4 sheet projected by a camera of known
 focal length, tilted and turned in several ways, gives back 210 / 297
 within 0.005, and within 0.01 when the focal length is estimated; at 40°
 the simple rule misses by more than 0.05; and the size loses no detail.
-Six test the cleaning, on drawn pages with text and a shadow on one side.
+Eight test the cleaning, on drawn pages with text and a shadow on one side.
 With a yellow light, in colour the paper comes out white and neutral and
 the text dark; in grey too; in black and white only black and white
 remain, with the text black also in the shadow; the original is left
-untouched. A green band with sharp edges stays green and does not lighten
+untouched. Soft grey removes the shadow too, but leaves the text lighter
+than grey does; the original in grey is the photo turned grey and nothing
+more, shadow included. A green band with sharp edges stays green and does not lighten
 in the shadow, while the paper around it goes white; in black and white, a
 narrow grey row of a table keeps its text black and goes mostly white, and
 a large black area stays black.
@@ -850,7 +859,7 @@ again after the change.
 
 Without the texts of `LICENSES/`, the documentation and Gradle's wrapper,
 py-scanner has 87 files of its own (code, resources, icons, build files,
-the store texts, the table of languages, tests and tools) with about 9,720
-lines: 3,350 of Kotlin in the app, 1,810 in the treatment of images (320
-of them FairScan's `ContourOrientation.kt`), 1,140 in their tests, and
+the store texts, the table of languages, tests and tools) with about 9,770
+lines: 3,350 of Kotlin in the app, 1,820 in the treatment of images (320
+of them FairScan's `ContourOrientation.kt`), 1,170 in their tests, and
 2,220 in the tools and their tests.

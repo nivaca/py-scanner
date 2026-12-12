@@ -97,9 +97,11 @@
     <string name="delete">Borrar</string>
     <string name="filter_color">Color</string>
     <string name="filter_grey">Gris</string>
+    <string name="filter_soft_grey">Gris suave</string>
     <string name="filter_bw">Blanco y negro</string>
     <string name="filter_whiteboard">Pizarra</string>
     <string name="filter_original">Original</string>
+    <string name="filter_original_grey">Original en gris</string>
     <!-- Ajustes -->
     <string name="default_filter">Páginas nuevas</string>
     <string name="paper">Papel del PDF</string>

@@ -7,6 +7,7 @@ está en [GitHub](https://github.com/nivaca/py-scanner).
 
 - La limpieza distingue lo impreso de la luz: las franjas, los recuadros, las fotos y las páginas impresas en color conservan su color en lugar de palidecer, sin halos en sus bordes, y las sombras se siguen yendo, también cuando la sombra tiene otro color que el papel iluminado.
 - El blanco y negro juzga cada punto según lo que lo rodea: el texto sobre filas grises y recuadros claros queda, el borde de una sombra dura ya no se vuelve una línea negra, y las zonas oscuras grandes siguen negras.
+- Dos modos más de limpieza: gris suave, que quita las sombras sin oscurecer los tonos medios (para el lápiz y las fotografías), y original en gris, la página solo enderezada y pasada a gris.
 
 ## 1.2 — 2026-12-11
 

@@ -25,8 +25,9 @@ What it does
   classic method of OpenCV (edges and contours) when the network is not
   sure. The four corners can always be moved by hand, with a magnifier.
 - **Cleaning up.** The page straightened, with its real proportions;
-  shadows and the colour of the light removed; colour, grey, black and
-  white, and a mode for whiteboards.
+  shadows and the colour of the light removed; colour, grey, soft grey,
+  black and white, and a mode for whiteboards; or only straightened, in
+  colour or in grey.
 - **Text.** Recognition of the text with Tesseract, on the phone. English
   and Spanish come with the app; the other 121 languages are chosen on the
   panel of text recognition, with their names in the phone's language, and

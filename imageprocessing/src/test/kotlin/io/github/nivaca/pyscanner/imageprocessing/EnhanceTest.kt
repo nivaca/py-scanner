@@ -72,6 +72,32 @@ class EnhanceTest {
         }
     }
 
+    @Test
+    fun softGreyKeepsTheMiddleTones() {
+        val soft = Enhance.apply(page(), Filter.SOFT_GREY)
+        val grey = Enhance.apply(page(), Filter.GREY)
+        assertEquals(1, soft.channels())
+        // La sombra se va igual que en gris
+        assertTrue(paper(soft, 500)[0] > 235)
+        // Pero el texto no se oscurece con la curva: queda más claro que en gris
+        for (x in listOf(60, 500)) assertTrue("ink at $x", ink(soft, x)[0] > ink(grey, x)[0] + 5)
+    }
+
+    @Test
+    fun originalGreyOnlyTurnsGrey() {
+        val p = page()
+        val out = Enhance.apply(p, Filter.ORIGINAL_GREY)
+        assertEquals(1, out.channels())
+        // Lo mismo que pasar la foto a gris, nada más
+        val expected = Mat()
+        Imgproc.cvtColor(p, expected, Imgproc.COLOR_BGR2GRAY)
+        val diff = Mat()
+        Core.absdiff(expected, out, diff)
+        assertEquals(0.0, Core.sumElems(diff).`val`[0], 0.0)
+        // La sombra sigue ahí
+        assertTrue(paper(out, 60)[0] - paper(out, 500)[0] > 60)
+    }
+
     // Papel blanco con una banda verde de borde nítido (BGR) y sombra hacia la derecha
     private fun banded(band: Scalar, text: Scalar, more: (Mat) -> Unit = {}): Mat {
         val page = Mat(800, 600, CvType.CV_8UC3, Scalar(235.0, 238.0, 240.0))

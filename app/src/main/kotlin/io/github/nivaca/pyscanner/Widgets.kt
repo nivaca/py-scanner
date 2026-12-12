@@ -69,7 +69,9 @@ fun StartOverDialog(pages: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) = 
 fun filterName(f: Filter) = when (f) {
     Filter.COLOR -> R.string.filter_color
     Filter.GREY -> R.string.filter_grey
+    Filter.SOFT_GREY -> R.string.filter_soft_grey
     Filter.BLACK_WHITE -> R.string.filter_bw
     Filter.WHITEBOARD -> R.string.filter_whiteboard
     Filter.ORIGINAL -> R.string.filter_original
+    Filter.ORIGINAL_GREY -> R.string.filter_original_grey
 }

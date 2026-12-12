@@ -93,9 +93,11 @@
     <string name="delete">Delete</string>
     <string name="filter_color">Colour</string>
     <string name="filter_grey">Grey</string>
+    <string name="filter_soft_grey">Soft grey</string>
     <string name="filter_bw">Black and white</string>
     <string name="filter_whiteboard">Whiteboard</string>
     <string name="filter_original">Original</string>
+    <string name="filter_original_grey">Original in grey</string>
     <!-- Settings -->
     <string name="default_filter">New pages</string>
     <string name="paper">Paper of the PDF</string>

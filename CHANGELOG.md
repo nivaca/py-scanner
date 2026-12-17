@@ -3,6 +3,14 @@
 All notable changes to py-scanner, a scanner of documents for Android. The
 source is on [GitHub](https://github.com/nivaca/py-scanner).
 
+## Unreleased
+
+- The Zenodo deposit holds the source of the tag as a `.zip`
+  (`py-scanner-VERSION-source.zip`, made by `git archive`), with its
+  signature, a signed `SHA256SUMS` and the public key; before, it was a
+  `.tar.gz`. `tools/zenodo.py` still takes a deposit with a `.tar.gz`, as
+  older drafts have.
+
 ## 1.4 — 2026-12-11
 
 - An About window, from the settings: the version, what the app does, its author, its licence and the address of its code; and the licences of what the APK carries from others, with the whole text of each.
